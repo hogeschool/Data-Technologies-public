@@ -20,7 +20,7 @@ When you query data from a view, the database system executes the query to retri
 To create a new view, you use the `CREATE VIEW` statement.
 
 ```sql
-CREATE VIEW [OR REPLACE] view_name AS
+CREATE [OR REPLACE] VIEW view_name AS
 -- view-defining query
 SELECT columns FROM table_name WHERE condition;
 ```
