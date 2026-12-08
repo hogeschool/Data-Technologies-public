@@ -2,18 +2,56 @@
 
 ### 1. What is a Relational Database?
 
-A relational database is a type of database that stores data in structured tables, where the relationships between the data are explicitly recorded. This model was introduced in the 1970s by Edgar F. Codd and has since formed the basis of many database management systems (DBMS).
+A relational database is a type of database that stores data in structured tables, where the relationships between the data are explicitly recorded. This model was introduced in the 1970s by Edgar F. Codd and has since formed the basis of many relational database management systems (RDBMS).
 
 In a relational database:
 
 - Data is organized into rows (records) and columns (attributes).
 - Tables are linked by keys (primary and foreign).
 - Structured Query Language (SQL) is used to query and manipulate data.
-- Examples of relational database systems (RDBMS) include:
-  - MySQL (open source, widely used in web applications)
-  - PostgreSQL (advanced, with strong ACID compliance)
-  - Oracle Database (widely used in enterprise environments)
-  - Microsoft SQL Server (popular in business applications)
+
+Examples of relational database systems (RDBMS) include:
+
+|RDBMS|	Licensing model|	Maintained by|	Architecture|
+|-----|----------------|-----------------|------------------|
+|MySQL|	Open source / commercial|	Oracle|	Client-server|
+|PostgreSQL|	Open source|	PostgreSQL community|	Client-server|
+|Oracle Database|	Proprietary|	Oracle|	Client-server|
+|Microsoft SQL Server|	Proprietary|	Microsoft|	Client-server|
+|IBM Db2|Proprietary|IBM|Client-server|
+|SQLite|Public domain|SQLite development team|Embedded|
+
+#### Client-server versus embedded RDBMS
+
+**Client-server**
+Most relational database management systems use a client-server architecture, in which applications communicate with a separate database server.
+
+![Client-server RDBMS](data/img/client-server-rdbms.svg)
+
+**Embedded**
+SQLite, however, is an embedded relational database management system. The database engine runs within the application process and accesses the database file directly, without requiring a separate database server or a network connection.
+
+![Embedded RDBMS](data/img/embedded-rdbms.svg)
+
+#### Deployment models
+
+The available deployment options depend on the architecture of the relational database management system.
+
+**Client-server RDBMS**
+
+Client-server relational database management systems offer multiple deployment options:
+
+- **Self-managed:** installed and maintained on physical or virtual servers, either on-premises or in the cloud.
+- **Containerized:** deployed using container technology such as Docker.
+- **Database as a Service (DBaaS):** provided as a managed database service by a cloud provider.
+
+These deployment options are not mutually exclusive. For example, a containerized database can also be self-managed.
+
+**Embedded RDBMS**
+
+An embedded relational database management system, such as SQLite, is integrated into the application as a software library. The database engine is deployed as part of the application rather than as a separate database service.
+
+As a result, the deployment and lifecycle of the database engine are closely tied to those of the application. No separate database server needs to be installed, configured, or maintained.
 
 &nbsp;
 
@@ -141,10 +179,10 @@ Relational databases support several types of relationships:
 
 Why do many organizations choose relational databases? Here are some key benefits:
 
-- ✔ Data consistency – Relationships and normalization prevent data loss and inconsistent data.
-- ✔ Powerful query capabilities – SQL provides advanced ways to retrieve and manipulate data.
-- ✔ Data integrity – Primary and foreign keys keep data consistent and accurate. 
-- ✔ Transactions & ACID Compliance – Relational databases support secure transactions using ACID principles.
+- Data consistency – Relationships and normalization prevent data loss and inconsistent data.
+- Powerful query capabilities – SQL provides advanced ways to retrieve and manipulate data.
+- Data integrity – Primary and foreign keys keep data consistent and accurate. 
+- Transactions & ACID Compliance – Relational databases support secure transactions using ACID principles.
 
 **What is a transaction?**
 A transaction is a sequence of one or more SQL operations treated as a single, atomic unit of work. If any part of the transaction fails, the entire transaction is rolled back to maintain data integrity.
