@@ -35,7 +35,7 @@ SQLite, however, is an embedded relational database management system. The datab
 
 ![Embedded RDBMS](data/img/embedded-rdbms.svg)
 
-SQLite is one of the most widely deployed database engines in the world. It is used in production environments ranging from desktop and mobile applications to automotive and embedded systems. Examples include Apple Photos, Adobe Lightroom, Firefox and the Airbus A350 Flight software. For more examples of applications and organizations using SQLite, see [Well-Known Users of SQLite](https://www.sqlite.org/famous.html) on the official SQLite website.
+SQLite is one of the most widely deployed database engines in the world. It is used in production environments ranging from desktop and mobile applications to automotive and embedded systems. Examples include Apple Photos, Adobe Lightroom and Firefox. For more examples of applications and organizations using SQLite, see [Well-Known Users of SQLite](https://www.sqlite.org/famous.html) on the official SQLite website.
 
 An embedded database is not necessarily less capable or less professional than a client-server database. The choice between these architectures depends on the application's requirements, such as concurrent access, network accessibility, scalability, and operational complexity.
 
