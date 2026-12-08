@@ -1,12 +1,16 @@
 # Window Functions
 
-Window functions are a powerful feature in SQL that allow calculations across a specific "window" of rows related to the current row—without collapsing them into a single output like traditional aggregation functions. 
-They are essential for ranking, running totals, and advanced analytics.
+In a regular SQL query, expressions in the SELECT clause typically calculate values using data from the current row. Aggregate functions, on the other hand, calculate values using multiple rows but combine those rows into a single result row per group.
+
+Window functions combine aspects of both approaches. They allow a value to be calculated for each individual row using data from a set of related rows, without combining those rows into a single result row.
+
+This makes it possible to compare an individual row with other rows, calculate running totals, determine rankings, or calculate moving averages.
 
 ## 1. What are Window Functions?
 
-Unlike standard aggregate functions (`SUM()`, `AVG()`, etc.), which reduce a result set to a single row, window functions operate on a subset of rows while preserving individual row details. 
-Window functions are often used for ranking, running totals, moving averages, and cumulative sums.
+A window function performs a calculation for the current row based on a set of rows defined by the OVER clause.
+
+Unlike aggregation using GROUP BY, window functions do not reduce the number of rows in the result set. Instead, the calculated value is added to each individual row.
 
 **Syntax**
 
@@ -16,10 +20,79 @@ SELECT column_name,
 FROM table_name;
 ````
 
-Each **window function** operates within a defined **window** of rows, determined by:
+The `OVER` clause defines the context in which the window function operates.
 
-- **PARTITION BY**: Divides data into subsets.
-- **ORDER BY**: Defines row order within each partition.
+- **PARTITION BY**: Divides the rows into independent groups called partitions. If omitted, all rows form a single partition.
+- **ORDER BY**: Defines the order in which rows within a partition are processed by the window function.
+- **Window frame**: Defines which rows within the partition are included in the calculation relative to the current row, for functions that use a window frame.
+
+Both PARTITION BY and ORDER BY are optional.
+
+The window function is evaluated for each row, using the context defined by the OVER clause.
+
+## Understanding the concept
+
+Consider the following table containing students and their grades for different courses.
+
+**Table: `student_grades`**
+
+| student | course | grade |
+|---|---|---:|
+| Alice | Python | 8 |
+| Bob | Python | 6 |
+| Charlie | Python | 7 |
+| David | Databases | 9 |
+| Emma | Databases | 7 |
+
+Using a regular aggregate function in combination with `GROUP BY`, we can calculate the average grade for each course:
+
+```sql
+SELECT course, AVG(grade) AS course_avg
+FROM student_grades
+GROUP BY course;
+```
+
+The result is:
+
+| course | course_avg |
+|---|---:|
+| Python | 7 |
+| Databases | 8 |
+
+However, suppose we want to retrieve each student's individual grade alongside the average grade of the course they are taking.
+
+When using `GROUP BY`, the individual rows are combined into a single result row per group. As a result, the individual student details are no longer available in the result set.
+
+A window function provides a solution to this problem:
+
+```sql
+SELECT student,
+       course,
+       grade,
+       AVG(grade) OVER (PARTITION BY course) AS course_avg
+FROM student_grades;
+```
+
+The result is:
+
+| student | course | grade | course_avg |
+|---|---|---:|---:|
+| Alice | Python | 8 | 7 |
+| Bob | Python | 6 | 7 |
+| Charlie | Python | 7 | 7 |
+| David | Databases | 9 | 8 |
+| Emma | Databases | 7 | 8 |
+
+![alt text](data/img/student_result_window_function.svg "Student result window function")
+🟦 Python partition   🟩 Databases partition
+Each individual row is preserved. The average is calculated using the rows belonging to the same partition.
+
+
+The `PARTITION BY course` clause divides the rows into partitions based on their course. For each individual row, the window function calculates the average grade using all rows within the same partition.
+
+Unlike the previous query using `GROUP BY`, all individual rows are preserved. Each row is extended with the calculated average grade of its corresponding course.
+
+This illustrates the fundamental concept of window functions: **a window function can calculate a value for the current row using data from other rows, without combining those rows into a single result row.**
 
 &nbsp;
 
