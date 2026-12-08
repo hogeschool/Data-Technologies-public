@@ -54,35 +54,62 @@ SELECT * FROM student_enrollments WHERE academic_year = 2024;
 
 &nbsp;
 
-### Updating
+### Modifying a view definition
 
-To modify the view structure, such as adding new columns to the view or removing columns from a view, you use the `CREATE OR REPLACE VIEW` statement.
+To modify an existing view definition, you can use the `CREATE OR REPLACE VIEW` statement.
 
 ```sql
-CREATE OR REPLACE view_name AS
---query
+CREATE OR REPLACE VIEW view_name AS
 SELECT columns FROM table_name WHERE condition;
 ```
 
-The `CREATE OR REPLACE` statement creates a view if it does not exist or replaces the existing view.
+The `CREATE OR REPLACE VIEW` statement creates a view if it does not exist or replaces its existing definition.
 
-&nbsp;
+In PostgreSQL, replacing a view definition is subject to the following compatibility requirements:
 
-For example, the following statement changes the `student_enrollments` view by adding the student `email` and `city` columns:
+- Existing column names must remain unchanged.
+- Existing column data types must remain unchanged.
+- The order of existing columns must remain unchanged.
+- Additional columns may be appended to the end of the existing column structure.
+
+The underlying query may be modified, provided that these requirements are satisfied.
+
+For example, the following statement modifies the `student_enrollments` view by adding the student `email` and `city` columns:
 
 ```sql
 CREATE OR REPLACE VIEW student_enrollments AS
-SELECT s.id, s.first_name, s.last_name, s.email, s.city, c.name AS course_name, e.academic_year
+SELECT
+    s.id,
+    s.first_name,
+    s.last_name,
+    c.name AS course_name,
+    e.academic_year,
+    s.email,
+    s.city
 FROM students s
 JOIN enrollments e ON s.id = e.student_id
 JOIN courses c ON e.course_id = c.id;
 ```
 
-After the change we can use a query like to include the `city`:
+The new columns are appended to the existing column structure.
+
+After modifying the view definition, we can query the view using the newly available `city` column:
 
 ```sql
-SELECT * FROM student_enrollments WHERE city = 'Amsterdam';
+SELECT *
+FROM student_enrollments
+WHERE city = 'Amsterdam';
 ```
+
+#### Incompatible changes
+
+Changes that are incompatible with the existing column structure, such as removing columns, changing their data types, or changing their order, cannot be performed using `CREATE OR REPLACE VIEW`.
+
+Such changes may require dropping the existing view using `DROP VIEW` and creating a new view using `CREATE VIEW`.
+
+When dropping a view, dependencies on the view and previously granted access privileges must be taken into account.
+
+Source: [PostgreSQL Documentation – CREATE VIEW](https://www.postgresql.org/docs/current/sql-createview.html)
 
 &nbsp;
 
