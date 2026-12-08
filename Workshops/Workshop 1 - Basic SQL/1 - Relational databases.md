@@ -24,11 +24,13 @@ Examples of relational database systems (RDBMS) include:
 #### Client-server versus embedded RDBMS
 
 **Client-server**
+
 Most relational database management systems use a client-server architecture, in which applications communicate with a separate database server.
 
 ![Client-server RDBMS](data/img/client-server-rdbms.svg)
 
 **Embedded**
+
 SQLite, however, is an embedded relational database management system. The database engine runs within the application process and accesses the database file directly, without requiring a separate database server or a network connection.
 
 ![Embedded RDBMS](data/img/embedded-rdbms.svg)
@@ -175,23 +177,40 @@ Relational databases support several types of relationships:
 
 &nbsp;
 
-### 3. Benefits of Relational Databases
+### 3. Characteristics of Relational Databases
 
-Why do many organizations choose relational databases? Here are some key benefits:
+Relational database management systems provide mechanisms for structuring, querying, and maintaining data according to the relational model.
 
-- Data consistency – Relationships and normalization prevent data loss and inconsistent data.
-- Powerful query capabilities – SQL provides advanced ways to retrieve and manipulate data.
-- Data integrity – Primary and foreign keys keep data consistent and accurate. 
-- Transactions & ACID Compliance – Relational databases support secure transactions using ACID principles.
+Key characteristics include:
+
+- **Structured data:** Data is organized into tables with explicitly defined attributes, data types, and constraints.
+- **Relationships:** Relationships between entities can be represented using primary and foreign keys.
+- **Normalization:** Data can be organized to reduce redundancy and minimize the risk of insertion, update, and deletion anomalies.
+- **Declarative querying:** SQL allows users to specify what data they want to retrieve or manipulate without explicitly defining how the database engine should perform the operation.
+- **Data integrity:** Constraints, such as primary keys, foreign keys, unique constraints, and check constraints, allow the database engine to enforce defined integrity rules.
+- **Transaction management:** Transactions allow multiple database operations to be executed as a single logical unit of work.
+
+These mechanisms help developers build reliable and consistent applications. However, their effectiveness depends on the database design, configuration, and how the application interacts with the database.
+
+Many of these characteristics are also supported by database management systems based on other data models.
+
+#### Transactions and ACID
 
 **What is a transaction?**
-A transaction is a sequence of one or more SQL operations treated as a single, atomic unit of work. If any part of the transaction fails, the entire transaction is rolled back to maintain data integrity.
+
+A transaction is a sequence of one or more database operations treated as a single logical unit of work. A transaction can be committed to make its changes permanent or rolled back to undo its changes.
 
 **Why are transactions important?**
-They ensure that complex operations (such as updating multiple tables) are completed reliably and consistently, even in case of errors or system failures.
 
-**ACID Principles:**
-- Atomicity: A transaction is either fully completed or not at all.
-- Consistency: The database remains in a valid state before and after the transaction.
-- Isolation: Concurrent transactions do not interfere with each other.
-- Durability: Data persists even after a system failure.
+Transactions allow related database operations to be performed reliably as a single unit of work. For example, transferring money between two bank accounts requires both a debit and a credit operation. These operations should either both succeed or neither take effect.
+
+**ACID principles**
+
+ACID describes four properties of reliable database transactions:
+
+- **Atomicity:** All operations within a transaction take effect, or none of them do.
+- **Consistency:** A committed transaction preserves the defined integrity rules of the database.
+- **Isolation:** Concurrent transactions are isolated from one another according to the configured isolation level.
+- **Durability:** Once a transaction has been successfully committed, its changes survive subsequent system failures within the guarantees provided by the database system.
+
+ACID properties are not exclusive to relational databases. Other types of database management systems may also provide transactional guarantees.
