@@ -152,7 +152,7 @@ FROM course_hierarchy
 WHERE root_course_id = 76;
 ```
 
-
+▶️ [Explore the interactive recursive CTE example](https://hogeschool.github.io/Data-Technologies-public/Workshops/Workshop%202%20-%20Advanced%20SQL/data/interactive/recursive-cte.html)
 
 ## Aggregation & Statistical Computations
 

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recursive CTE</title>
+<style>
+:root{color-scheme:light;--ink:#163049;--muted:#456276;--line:#cbdde6;--teal:#086d70;--wash:#e0f6f3;--blue:#e8f3fb;font:100%/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#e9f4fd,#f5fafb 55%,#e9f7f4);min-height:100vh}
+main{width:min(68rem,100% - 2rem);margin:auto;padding:2.5rem 0 3rem}
+header{margin-bottom:1.5rem}h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.12;letter-spacing:-.035em;margin:.45rem 0 .65rem}
+h2{font-size:1.13rem;margin:0 0 .65rem}p{margin:.5rem 0}.eyebrow{font-size:.85rem;font-weight:700;color:var(--teal)}
+.intro{max-width:70ch;color:var(--muted)}.card{background:white;border:1px solid var(--line);border-radius:1rem;padding:clamp(.85rem,3vw,1.35rem);min-width:0}
+.flow{display:grid;gap:1rem}.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem 1rem;align-items:center}label{font-weight:650}
+input[type=range]{width:100%;margin:.2rem 0;accent-color:var(--teal);grid-column:1/-1;min-height:2rem}
+output{color:var(--teal);font-weight:700}fieldset{border:0;margin:.65rem 0 0;padding:0;min-width:0}legend{font-weight:650}
+.choice{display:inline-flex;align-items:center;gap:.35rem;margin:.25rem .8rem .25rem 0;font-weight:500;min-height:2rem}input[type=radio]{accent-color:var(--teal)}
+.status{background:var(--wash);border-left:.25rem solid #218987;padding:.7rem .9rem;border-radius:.3rem;margin-top:.7rem}
+.note{color:var(--muted);font-size:.9rem}.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:.65rem}
+table{width:100%;border-collapse:collapse;font-size:.92rem;text-align:left}th,td{padding:.52rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}thead{background:#edf5fa}tbody tr:last-child td{border-bottom:0}
+tr.in-frame td{background:var(--blue)}tr.current td{background:var(--wash);font-weight:650}tr.current td:first-child{box-shadow:inset .24rem 0 var(--teal)}
+caption{text-align:left;padding:.6rem .7rem;color:var(--muted)}pre{margin:0;padding:1rem;overflow:auto;background:#17334d;color:#eefaff;border-radius:.65rem;font-size:.86rem;tab-size:2}
+pre .active-query{background:#a9e8e1;color:#163049}
+:focus-visible{outline:2px solid #08788b;outline-offset:3px}.chain{list-style:none;padding:0;margin:.7rem 0;display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}.chain li{border-radius:.45rem;background:var(--blue);padding:.35rem .55rem}.chain li.current{background:var(--wash);outline:2px solid var(--teal)}.chain li.arrow{background:transparent;padding:0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;margin:.7rem 0}.tiles div{padding:.55rem;border-radius:.45rem;background:var(--blue);text-align:center}.tiles .current{outline:2px solid var(--teal);background:var(--wash)}
+@media(max-width:42rem){.split{grid-template-columns:1fr}main{padding-top:1.3rem}}
+@media(max-width:26rem){.tiles{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">Advanced SQL workshop</p>
+<h1>Recursive CTE</h1>
+<p class="intro">Follow the prerequisites for Big Data Analytics. The anchor returns Big Data Analytics itself at depth 0. Each recursive iteration follows one more link.</p>
+<p class="note">Course IDs and titles are from the supplied hierarchy.</p>
+</header>
+<div class="flow">
+<section class="card" aria-label="Interactive controls">
+<div class="controls"><label for="step">Execution step</label><output id="position" for="step" aria-live="off"></output>
+<input id="step" type="range" min="0" max="4" value="0" step="1" aria-describedby="hint"></div>
+<p class="note" id="hint">Drag the slider or use the arrow keys to step through the example.</p>
+
+<div class="status" role="status"><h2 id="step-title"></h2><p id="status"></p></div>
+<noscript><p>Enable JavaScript to use the interactive example.</p></noscript>
+</section>
+<section class="card"><h2>Prerequisite chain</h2><ol class="chain" id="chain"></ol><p class="note">Each arrow points from a course to its prerequisite. Course 76 is the starting course.</p></section><div class="split"><section class="card"><h2>Working table</h2><div class="scroll" id="working" tabindex="0" role="region" aria-label="Working table"></div></section><section class="card"><h2>Accumulated result</h2><div class="scroll" id="accumulated" tabindex="0" role="region" aria-label="Accumulated result"></div></section></div>
+<section class="card"><h2>SQL query</h2><p class="note">The highlighted SQL is evaluated in the selected step.</p><pre tabindex="0" aria-label="SQL query"><code>WITH RECURSIVE
+  courses(id, title, prerequisite_id) AS (
+    VALUES
+      (76, &#x27;Big Data Analytics&#x27;, 8),
+      (8, &#x27;Machine Learning&#x27;, 7),
+      (7, &#x27;Artificial Intelligence&#x27;, 1),
+      (1, &#x27;Introduction to Programming&#x27;, NULL)
+  ),
+  prerequisites(id, title, prerequisite_id, depth) AS (
+<span id="anchor-query">    SELECT id, title, prerequisite_id, 0
+    FROM courses
+    WHERE id = 76</span>
+
+    UNION ALL
+
+<span id="recursive-query">    SELECT p.id, p.title, p.prerequisite_id, w.depth + 1
+    FROM prerequisites AS w
+    JOIN courses AS p ON p.id = w.prerequisite_id</span>
+  )
+SELECT depth, id, title
+FROM prerequisites
+ORDER BY depth;</code></pre></section>
+</div>
+</main>
+<script>
+
+const courses = [
+  {id: 76, title: 'Big Data Analytics', prerequisite: 8},
+  {id: 8, title: 'Machine Learning', prerequisite: 7},
+  {id: 7, title: 'Artificial Intelligence', prerequisite: 1},
+  {id: 1, title: 'Introduction to Programming', prerequisite: null}
+];
+const startId = 76;
+const byId = new Map(courses.map(course => [course.id, course]));
+const steps = [];
+let working = [byId.get(startId)];
+let accumulated = [];
+while (working.length) {
+  const depth = steps.length;
+  const rows = working.map(course => ({cells: [depth, course.id, course.title], style: 'current'}));
+  accumulated = [...accumulated.map(row => ({cells: row.cells})), ...rows];
+  steps.push({working: rows, accumulated, activeId: working[0].id});
+  working = working.map(course => byId.get(course.prerequisite)).filter(Boolean);
+}
+steps.push({working: [], accumulated: accumulated.map(row => ({cells: row.cells}))});
+const messages = [
+  'Run the anchor SELECT. It returns course 76 (Big Data Analytics) at depth 0. That row initializes both the working table and the accumulated result.',
+  'Recursive iteration 1. Read course 76 from the previous working table. Its prerequisite is course 8. Replace the working table with course 8 and append it to the result.',
+  'Recursive iteration 2. Read course 8 from the previous working table. Replace it with course 7 and append course 7 to the result.',
+  'Recursive iteration 3. Read course 7 from the previous working table. Replace it with course 1 and append course 1 to the result.',
+  'Termination. The next recursive evaluation reads course 1, which has no prerequisite. It produces zero rows, so the working table is empty and the result stays at four rows.'
+];
+function render(index) {
+  const step = steps[index];
+  const columns = ['Depth', 'Course ID', 'Course'];
+  status.textContent = messages[index];
+  const title = 'Step ' + (index + 1) + ' · ' +
+    ['Execute the anchor query', 'Recursive iteration 1', 'Recursive iteration 2', 'Recursive iteration 3', 'Termination'][index];
+  document.querySelector('#step-title').textContent = title;
+  slider.setAttribute('aria-valuetext', title);
+  document.querySelector('#anchor-query').className = index === 0 ? 'active-query' : '';
+  document.querySelector('#recursive-query').className = index === 0 ? '' : 'active-query';
+  document.querySelector('#chain').innerHTML = courses.map(course =>
+    '<li class="' + (step.activeId === course.id ? 'current' : '') + '">' + course.id + ' ' + course.title + '</li>'
+  ).join('<li class="arrow" aria-hidden="true">→</li>');
+  table('working', step.working.length ? 'Rows available to the next iteration' : 'No rows remain', columns, step.working);
+  table('accumulated', 'Rows returned so far', columns, step.accumulated);
+}
+
+
+const slider = document.querySelector('#step');
+const position = document.querySelector('#position');
+const status = document.querySelector('#status');
+const table = (id, caption, columns, rows) => {
+  const target = document.getElementById(id);
+  target.innerHTML = '<table><caption>' + caption + '</caption><thead><tr>' +
+    columns.map(column => '<th scope="col">' + column + '</th>').join('') +
+    '</tr></thead><tbody>' + rows.map(({cells, style = ''}) =>
+      '<tr class="' + style + '">' + cells.map(cell => '<td>' + cell + '</td>').join('') + '</tr>'
+    ).join('') + '</tbody></table>';
+};
+const show = () => {
+  const index = Number(slider.value);
+  position.textContent = (index + 1) + ' / ' + (Number(slider.max) + 1);
+  render(index);
+};
+slider.addEventListener('input', show);
+document.querySelectorAll('input[type=radio]').forEach(input => input.addEventListener('change', show));
+show();
+
+</script>
+</body>
+</html>

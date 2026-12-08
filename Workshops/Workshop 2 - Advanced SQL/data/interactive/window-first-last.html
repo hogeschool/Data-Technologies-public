@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First &amp; Last Course Taken Per Student</title>
+<style>
+:root{color-scheme:light;--ink:#163049;--muted:#456276;--line:#cbdde6;--teal:#086d70;--wash:#e0f6f3;--blue:#e8f3fb;font:100%/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#e9f4fd,#f5fafb 55%,#e9f7f4);min-height:100vh}
+main{width:min(68rem,100% - 2rem);margin:auto;padding:2.5rem 0 3rem}
+header{margin-bottom:1.5rem}h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.12;letter-spacing:-.035em;margin:.45rem 0 .65rem}
+h2{font-size:1.13rem;margin:0 0 .65rem}p{margin:.5rem 0}.eyebrow{font-size:.85rem;font-weight:700;color:var(--teal)}
+.intro{max-width:70ch;color:var(--muted)}.card{background:white;border:1px solid var(--line);border-radius:1rem;padding:clamp(.85rem,3vw,1.35rem);min-width:0}
+.flow{display:grid;gap:1rem}.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem 1rem;align-items:center}label{font-weight:650}
+input[type=range]{width:100%;margin:.2rem 0;accent-color:var(--teal);grid-column:1/-1;min-height:2rem}
+output{color:var(--teal);font-weight:700}fieldset{border:0;margin:.65rem 0 0;padding:0;min-width:0}legend{font-weight:650}
+.choice{display:inline-flex;align-items:center;gap:.35rem;margin:.25rem .8rem .25rem 0;font-weight:500;min-height:2rem}input[type=radio]{accent-color:var(--teal)}
+.status{background:var(--wash);border-left:.25rem solid #218987;padding:.7rem .9rem;border-radius:.3rem;margin-top:.7rem}
+.note{color:var(--muted);font-size:.9rem}.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:.65rem}
+table{width:100%;border-collapse:collapse;font-size:.92rem;text-align:left}th,td{padding:.52rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}thead{background:#edf5fa}tbody tr:last-child td{border-bottom:0}
+tr.in-frame td{background:var(--blue)}tr.current td{background:var(--wash);font-weight:650}tr.current td:first-child{box-shadow:inset .24rem 0 var(--teal)}
+caption{text-align:left;padding:.6rem .7rem;color:var(--muted)}pre{margin:0;padding:1rem;overflow:auto;background:#17334d;color:#eefaff;border-radius:.65rem;font-size:.86rem;tab-size:2}
+:focus-visible{outline:2px solid #08788b;outline-offset:3px}.chain{list-style:none;padding:0;margin:.7rem 0;display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}.chain li{border-radius:.45rem;background:var(--blue);padding:.35rem .55rem}.chain li.current{background:var(--wash);outline:2px solid var(--teal)}.chain li.arrow{background:transparent;padding:0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;margin:.7rem 0}.tiles div{padding:.55rem;border-radius:.45rem;background:var(--blue);text-align:center}.tiles .current{outline:2px solid var(--teal);background:var(--wash)}
+@media(max-width:42rem){.split{grid-template-columns:1fr}main{padding-top:1.3rem}}
+@media(max-width:26rem){.tiles{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">Advanced SQL workshop</p>
+<h1>First &amp; Last Course Taken Per Student</h1>
+<p class="intro">Select a course enrollment to see the first and last courses in that student’s window frame. The window orders each student’s courses by academic year, then by enrollment ID. Within the same year, the lowest enrollment ID comes first.</p>
+<p class="note">Illustrative data for this workshop.</p>
+</header>
+<div class="flow">
+<section class="card" aria-label="Interactive controls">
+<div class="controls"><label for="step">Selected course enrollment</label><output id="position" for="step" aria-live="off"></output>
+<input id="step" type="range" min="0" max="6" value="0" step="1" aria-describedby="hint"></div>
+<p class="note" id="hint">Drag the slider or use the arrow keys to step through the example.</p>
+<fieldset><legend>Compare window frames</legend>
+<label class="choice"><input type="radio" name="frame" id="full" checked> Full partition (query below)</label>
+<label class="choice"><input type="radio" name="frame"> Default ordered frame (comparison)</label></fieldset>
+<p class="status" id="status" role="status"></p>
+<noscript><p>Enable JavaScript to use the interactive example.</p></noscript>
+</section>
+<section class="card"><h2>Student course history</h2><div class="scroll" id="rows" tabindex="0" role="region" aria-label="Student course history"></div><p class="note">The query uses the full partition, so every row for a student returns the same first and last courses. The comparison shows what happens if you omit the explicit <code>ROWS</code> clause. With a unique enrollment ID in the window order, the default frame ends at the current row, so <code>LAST_VALUE</code> returns the current course.</p></section>
+<section class="card"><h2>SQL query</h2><p class="note">The demo displays rows by student, academic year, and enrollment ID. Enrollment ID is shown for teaching purposes. The window’s <code>ORDER BY</code> controls the calculation, and the query would need an outer <code>ORDER BY</code> to guarantee display order.</p><pre tabindex="0" aria-label="SQL query"><code>SELECT e.student_id,
+       e.academic_year,
+       c.name AS course_name,
+       FIRST_VALUE(c.name) OVER w AS first_course,
+       LAST_VALUE(c.name) OVER w AS last_course
+FROM enrollments e
+JOIN courses c ON e.course_id = c.id
+WINDOW w AS (
+    PARTITION BY e.student_id
+    ORDER BY e.academic_year ASC, e.id ASC
+    ROWS BETWEEN UNBOUNDED PRECEDING
+             AND UNBOUNDED FOLLOWING
+);</code></pre></section>
+</div>
+</main>
+<script>
+
+const rows = [
+  ['S01', 12, 2024, 'Relational Databases'],
+  ['S01', 11, 2024, 'Introduction to Programming'],
+  ['S01', 16, 2025, 'Machine Learning'],
+  ['S02', 13, 2024, 'Relational Databases'],
+  ['S02', 15, 2025, 'Data Modeling'],
+  ['S02', 17, 2025, 'Big Data Analytics'],
+  ['S03', 14, 2025, 'Artificial Intelligence']
+].sort((a, b) => a[0].localeCompare(b[0]) || a[2] - b[2] || a[1] - b[1]);
+function frameFor(index, full) {
+  return rows.filter((row, i) => row[0] === rows[index][0] && (full || i <= index));
+}
+function render(index) {
+  const full = document.querySelector('#full').checked;
+  const [student, enrollment, year] = rows[index];
+  const frame = frameFor(index, full);
+  const first = frame[0][3];
+  const last = frame[frame.length - 1][3];
+  slider.setAttribute('aria-valuetext', 'Student ' + student + ', academic year ' + year + ', enrollment ' + enrollment);
+  status.textContent = student + ' · Academic year ' + year + ' · Enrollment ' + enrollment + ' · ' + (full ? 'Full frame' : 'Default frame') +
+    ' · FIRST_VALUE = ' + first + ' · LAST_VALUE = ' + last + '.';
+  table('rows', 'Blue rows share the selected frame. Turquoise marks the current row.',
+    ['Student ID', 'Enrollment ID', 'Academic year', 'Course name', 'First course', 'Last course', 'Selected frame'],
+    rows.map((row, i) => {
+      const ownFrame = frameFor(i, full);
+      const inFrame = frame.includes(row);
+      return {cells: [...row, ownFrame[0][3], ownFrame[ownFrame.length - 1][3],
+        i === index ? 'Current row' : inFrame ? 'In frame' : '—'],
+        style: i === index ? 'current' : inFrame ? 'in-frame' : ''};
+    }));
+}
+
+
+const slider = document.querySelector('#step');
+const position = document.querySelector('#position');
+const status = document.querySelector('#status');
+const table = (id, caption, columns, rows) => {
+  const target = document.getElementById(id);
+  target.innerHTML = '<table><caption>' + caption + '</caption><thead><tr>' +
+    columns.map(column => '<th scope="col">' + column + '</th>').join('') +
+    '</tr></thead><tbody>' + rows.map(({cells, style = ''}) =>
+      '<tr class="' + style + '">' + cells.map(cell => '<td>' + cell + '</td>').join('') + '</tr>'
+    ).join('') + '</tbody></table>';
+};
+const show = () => {
+  const index = Number(slider.value);
+  position.textContent = (index + 1) + ' / ' + (Number(slider.max) + 1);
+  render(index);
+};
+slider.addEventListener('input', show);
+document.querySelectorAll('input[type=radio]').forEach(input => input.addEventListener('change', show));
+show();
+
+</script>
+</body>
+</html>

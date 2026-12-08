@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Percentile Ranking of Courses by Credit Count</title>
+<style>
+:root{color-scheme:light;--ink:#163049;--muted:#456276;--line:#cbdde6;--teal:#086d70;--wash:#e0f6f3;--blue:#e8f3fb;font:100%/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#e9f4fd,#f5fafb 55%,#e9f7f4);min-height:100vh}
+main{width:min(68rem,100% - 2rem);margin:auto;padding:2.5rem 0 3rem}
+header{margin-bottom:1.5rem}h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.12;letter-spacing:-.035em;margin:.45rem 0 .65rem}
+h2{font-size:1.13rem;margin:0 0 .65rem}p{margin:.5rem 0}.eyebrow{font-size:.85rem;font-weight:700;color:var(--teal)}
+.intro{max-width:70ch;color:var(--muted)}.card{background:white;border:1px solid var(--line);border-radius:1rem;padding:clamp(.85rem,3vw,1.35rem);min-width:0}
+.flow{display:grid;gap:1rem}.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem 1rem;align-items:center}label{font-weight:650}
+input[type=range]{width:100%;margin:.2rem 0;accent-color:var(--teal);grid-column:1/-1;min-height:2rem}
+output{color:var(--teal);font-weight:700}fieldset{border:0;margin:.65rem 0 0;padding:0;min-width:0}legend{font-weight:650}
+.choice{display:inline-flex;align-items:center;gap:.35rem;margin:.25rem .8rem .25rem 0;font-weight:500;min-height:2rem}input[type=radio]{accent-color:var(--teal)}
+.status{background:var(--wash);border-left:.25rem solid #218987;padding:.7rem .9rem;border-radius:.3rem;margin-top:.7rem}
+.note{color:var(--muted);font-size:.9rem}.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:.65rem}
+table{width:100%;border-collapse:collapse;font-size:.92rem;text-align:left}th,td{padding:.52rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}thead{background:#edf5fa}tbody tr:last-child td{border-bottom:0}
+tr.in-frame td{background:var(--blue)}tr.current td{background:var(--wash);font-weight:650}tr.current td:first-child{box-shadow:inset .24rem 0 var(--teal)}
+caption{text-align:left;padding:.6rem .7rem;color:var(--muted)}pre{margin:0;padding:1rem;overflow:auto;background:#17334d;color:#eefaff;border-radius:.65rem;font-size:.86rem;tab-size:2}
+:focus-visible{outline:2px solid #08788b;outline-offset:3px}.chain{list-style:none;padding:0;margin:.7rem 0;display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}.chain li{border-radius:.45rem;background:var(--blue);padding:.35rem .55rem}.chain li.current{background:var(--wash);outline:2px solid var(--teal)}.chain li.arrow{background:transparent;padding:0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;margin:.7rem 0}.tiles div{padding:.55rem;border-radius:.45rem;background:var(--blue);text-align:center}.tiles .current{outline:2px solid var(--teal);background:var(--wash)}
+@media(max-width:42rem){.split{grid-template-columns:1fr}main{padding-top:1.3rem}}
+@media(max-width:26rem){.tiles{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">Advanced SQL workshop</p>
+<h1>Percentile Ranking of Courses by Credit Count</h1>
+<p class="intro">Use NTILE(4) to divide courses ordered by credits into four groups. Quartile 1 starts with the highest credits.</p>
+<p class="note">Source: 15 courses selected from the supplied CSV. For this demo, <code>courses</code> contains those 15 rows, and the query calculates quartiles over that subset.</p>
+</header>
+<div class="flow">
+<section class="card" aria-label="Interactive controls">
+<div class="controls"><label for="step">Selected course</label><output id="position" for="step" aria-live="off"></output>
+<input id="step" type="range" min="0" max="14" value="0" step="1" aria-describedby="hint"></div>
+<p class="note" id="hint">Drag the slider or use the arrow keys to step through the example.</p>
+
+<p class="status" id="status" role="status"></p>
+<noscript><p>Enable JavaScript to use the interactive example.</p></noscript>
+</section>
+<section class="card"><h2>Quartile sizes</h2><div class="tiles" id="tiles"></div><p class="note">NTILE balances the number of rows. When the rows do not divide evenly, earlier tiles receive one extra row. Equal credits can fall on either side of a tile boundary.</p></section><section class="card"><h2>Courses by credits</h2><div class="scroll" id="rows" tabindex="0" role="region" aria-label="Courses by credits"></div><p class="note">Turquoise marks the selected course. Light blue marks the other courses in its quartile.</p><p class="note">Inside <code>OVER</code>, credits sort from highest to lowest and the unique ID breaks ties, with the lowest ID first. This fixes quartile membership for the same set of rows. The final <code>ORDER BY</code> displays the result in that same order. Courses with equal credits can still fall into different quartiles.</p></section>
+<section class="card"><h2>SQL query</h2><pre tabindex="0" aria-label="SQL query"><code>SELECT id, name, department, credits,
+       NTILE(4) OVER (ORDER BY credits DESC, id ASC) AS credit_quartile
+FROM courses
+ORDER BY credits DESC, id ASC;</code></pre></section>
+</div>
+</main>
+<script>
+
+// Query result for the 15 selected courses.
+const courses = [
+  [2, "Data Structures and Algorithms", "Computer Science", 6, 1],
+  [6, "Software Engineering", "Computer Science", 6, 1],
+  [8, "Machine Learning", "Computer Science", 6, 1],
+  [1, "Introduction to Programming", "Computer Science", 5, 1],
+  [3, "Database Management Systems", "Computer Science", 5, 2],
+  [4, "Operating Systems", "Computer Science", 5, 2],
+  [5, "Computer Networks", "Computer Science", 5, 2],
+  [7, "Artificial Intelligence", "Computer Science", 5, 2],
+  [13, "Linear Algebra", "Mathematics", 4, 3],
+  [14, "Discrete Mathematics", "Mathematics", 4, 3],
+  [16, "Differential Equations", "Mathematics", 4, 3],
+  [19, "Thermodynamics", "Physics", 4, 3],
+  [60, "Drawing Fundamentals", "Arts", 3, 4],
+  [104, "Digital Photography", "Arts", 3, 4],
+  [105, "Orchestra", "Music", 2, 4]
+];
+const sizes = [1, 2, 3, 4].map(quartile =>
+  courses.filter(row => row[4] === quartile).length
+);
+function render(index) {
+  const [id, course, department, credits, quartile] = courses[index];
+  const peerTiles = [...new Set(courses.filter(row => row[3] === credits).map(row => row[4]))];
+  slider.setAttribute('aria-valuetext', course + ', quartile ' + quartile);
+  status.textContent = course + ' · ' + department + ' · ID ' + id + ' · ' + credits + ' credits · Quartile ' + quartile + '. ' +
+    (peerTiles.length > 1 ? 'Courses with ' + credits + ' credits span quartiles ' + peerTiles.join(' and ') + '.' :
+      'This credit count appears only in quartile ' + quartile + '.');
+  document.querySelector('#tiles').innerHTML = sizes.map((size, i) =>
+    '<div class="' + (quartile === i + 1 ? 'current' : '') + '"><strong>Quartile ' + (i + 1) +
+    '</strong><br>' + size + ' courses' + (quartile === i + 1 ? '<br><small>Selected quartile</small>' : '') + '</div>'
+  ).join('');
+  table('rows', 'Ordered by credits descending, then ID ascending',
+    ['ID', 'Name', 'Department', 'Credits', 'Credit quartile', 'Selection'],
+    courses.map((row, i) => ({cells: [...row,
+      i === index ? 'Current row' : row[4] === quartile ? 'Same quartile' : '—'],
+      style: i === index ? 'current' : row[4] === quartile ? 'in-frame' : ''})));
+}
+
+
+const slider = document.querySelector('#step');
+const position = document.querySelector('#position');
+const status = document.querySelector('#status');
+const escapeHtml = value => String(value)
+  .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const table = (id, caption, columns, rows) => {
+  const target = document.getElementById(id);
+  target.innerHTML = '<table><caption>' + caption + '</caption><thead><tr>' +
+    columns.map(column => '<th scope="col">' + column + '</th>').join('') +
+    '</tr></thead><tbody>' + rows.map(({cells, style = ''}) =>
+      '<tr class="' + style + '">' + cells.map(cell => '<td>' + escapeHtml(cell) + '</td>').join('') + '</tr>'
+    ).join('') + '</tbody></table>';
+};
+const show = () => {
+  const index = Number(slider.value);
+  position.textContent = (index + 1) + ' / ' + (Number(slider.max) + 1);
+  render(index);
+};
+slider.addEventListener('input', show);
+document.querySelectorAll('input[type=radio]').forEach(input => input.addEventListener('change', show));
+show();
+
+</script>
+</body>
+</html>

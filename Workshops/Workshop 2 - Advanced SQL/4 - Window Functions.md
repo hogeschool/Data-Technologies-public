@@ -94,6 +94,7 @@ Unlike the previous query using `GROUP BY`, all individual rows are preserved. E
 
 This illustrates the fundamental concept of window functions: **a window function can calculate a value for the current row using data from other rows, without combining those rows into a single result row.**
 
+▶️ [Explore the interactive moving average example](https://hogeschool.github.io/Data-Technologies-public/Workshops/Workshop%202%20-%20Advanced%20SQL/data/interactive/window-moving-average.html)
 &nbsp;
 
 ## 2. Key Window Functions
@@ -109,6 +110,8 @@ FROM students;
 ````
 
 *Ranks students by their enrollment date (earliest gets rank 1).*
+
+▶️ [Explore the interactive ranking example](https://hogeschool.github.io/Data-Technologies-public/Workshops/Workshop%202%20-%20Advanced%20SQL/data/interactive/window-ranking.html)
 
 &nbsp;
 
@@ -128,6 +131,8 @@ ORDER BY city, enrolled, id;
 ````
 
 *Shows how many students have enrolled in each city over time.*
+
+▶️ [Explore the interactive running total example](https://hogeschool.github.io/Data-Technologies-public/Workshops/Workshop%202%20-%20Advanced%20SQL/data/interactive/window-running-total.html)
 
 &nbsp;
 
@@ -177,6 +182,8 @@ WINDOW w AS (
 
 *Retrieves the first and last course a student enrolled in.*
 
+▶️ [Explore the interactive running total example](https://hogeschool.github.io/Data-Technologies-public/Workshops/Workshop%202%20-%20Advanced%20SQL/data/interactive/window-first-last.html)
+
 &nbsp;
 
 
@@ -188,8 +195,9 @@ Using `NTILE(4)` to split courses into quartiles based on their credits:
 
 ````sql
 SELECT id, name, department, credits,
-       NTILE(4) OVER (ORDER BY credits DESC) AS credit_quartile
-FROM courses;
+       NTILE(4) OVER (ORDER BY credits DESC, id ASC) AS credit_quartile
+FROM courses
+ORDER BY credits DESC, id ASC;
 ````
 
 *Divides courses into quartiles, grouping similar ones together.*
