@@ -19,31 +19,40 @@ Just as a reminder, we have the following tables in our database:
 
 ---
 
-In SQL, queries follow a specific logical processing order, which determines how the database processes different clauses. The logical order of processing is different from the written order in an SQL statement.
+In SQL, there is a distinction between the syntactic order, the logical processing order, and the physical execution order of a query.
 
-**SQL Query Logical processing Order**
+- **Syntactic order:** The order in which clauses must appear in an SQL statement, as defined by the SQL grammar.
+- **Logical processing order:** The conceptual order in which clauses are evaluated to determine the result of a query.
+- **Physical execution order:** The actual order in which operations are performed by the database engine, as determined by the query optimizer and execution plan.
 
-1. **FROM** – Specifies tables and joins data from multiple tables if needed.
-2. **WHERE** – Filters rows based on conditions.
+**SQL Logical Processing Order**
+
+1. **FROM** – Determines the data sources and combines data from multiple tables if needed.
+2. **WHERE** – Filters individual rows based on conditions.
 3. **GROUP BY** – Groups rows sharing the same values in specified columns.
-4. **HAVING** – Filters aggregated/grouped data.
-5. **SELECT** – Determines which columns or expressions to retrieve.
-6. **DISTINCT** – Removes duplicate rows.
+4. **HAVING** – Filters groups based on conditions.
+5. **SELECT** – Evaluates the columns and expressions to include in the result.
+6. **DISTINCT** – Removes duplicate rows from the result.
 7. **ORDER BY** – Sorts the result set.
-8. **LIMIT/OFFSET** – Restricts the number of rows returned.
+8. **LIMIT/OFFSET** – Restricts the number of rows returned or skips a specified number of rows.
 
-The writing order of an SQL query is different from its processing order. When writing a SQL statement, you typically follow this structure:
+**SQL Syntactic Order**
 
-**SQL Writing Order**
+The SQL grammar defines the order in which clauses must appear in a statement. A typical SELECT statement follows this structure:
 
-1. **SELECT** → Specify the columns to retrieve.
-2. **FROM** → Choose the table(s) to query.
-3. **JOIN** (if needed) → Define how tables are linked.
-4. **WHERE** → Filter specific rows.
-5. **GROUP BY** → Aggregate data into groups.
-6. **HAVING** → Filter aggregated data.
-7. **ORDER BY** → Sort the final result.
-8. **LIMIT/OFFSET** → Restrict the number of rows displayed.
+1. **SELECT [DISTINCT]** – Specify the columns or expressions to retrieve and optionally eliminate duplicate rows.
+2. **FROM [JOIN]** – Specify the data sources and optionally how data from multiple tables is combined.
+3. **WHERE** – Filter individual rows.
+4. **GROUP BY** – Organize rows into groups.
+5. **HAVING** – Filter groups based on conditions.
+6. **ORDER BY** – Sort the result set.
+7. **LIMIT/OFFSET** – Restrict the number of rows returned or skip a specified number of rows.
+
+**SQL Physical Execution Order**
+
+The database engine is not required to execute operations in their logical processing order. The query optimizer may choose a different execution strategy to improve performance, provided that the logical semantics of the query are preserved.
+
+This is an important aspect of the declarative nature of SQL: the user specifies what result is required, while the database engine determines how to obtain that result.
 
 &nbsp;
 
