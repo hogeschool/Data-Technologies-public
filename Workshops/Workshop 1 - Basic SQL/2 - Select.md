@@ -25,17 +25,6 @@ In SQL, there is a distinction between the syntactic order, the logical processi
 - **Logical processing order:** The conceptual order in which clauses are evaluated to determine the result of a query.
 - **Physical execution order:** The actual order in which operations are performed by the database engine, as determined by the query optimizer and execution plan.
 
-**SQL Logical Processing Order**
-
-1. **FROM** – Determines the data sources and combines data from multiple tables if needed.
-2. **WHERE** – Filters individual rows based on conditions.
-3. **GROUP BY** – Groups rows sharing the same values in specified columns.
-4. **HAVING** – Filters groups based on conditions.
-5. **SELECT** – Evaluates the columns and expressions to include in the result.
-6. **DISTINCT** – Removes duplicate rows from the result.
-7. **ORDER BY** – Sorts the result set.
-8. **LIMIT/OFFSET** – Restricts the number of rows returned or skips a specified number of rows.
-
 **SQL Syntactic Order**
 
 The SQL grammar defines the order in which clauses must appear in a statement. A typical SELECT statement follows this structure:
@@ -47,6 +36,17 @@ The SQL grammar defines the order in which clauses must appear in a statement. A
 5. **HAVING** – Filter groups based on conditions.
 6. **ORDER BY** – Sort the result set.
 7. **LIMIT/OFFSET** – Restrict the number of rows returned or skip a specified number of rows.
+
+**SQL Logical Processing Order**
+
+1. **FROM** – Determines the data sources and combines data from multiple tables if needed.
+2. **WHERE** – Filters individual rows based on conditions.
+3. **GROUP BY** – Groups rows sharing the same values in specified columns.
+4. **HAVING** – Filters groups based on conditions.
+5. **SELECT** – Evaluates the columns and expressions to include in the result.
+6. **DISTINCT** – Removes duplicate rows from the result.
+7. **ORDER BY** – Sorts the result set.
+8. **LIMIT/OFFSET** – Restricts the number of rows returned or skips a specified number of rows.
 
 **SQL Physical Execution Order**
 
