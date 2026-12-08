@@ -96,8 +96,28 @@ The anchor query defines the starting set of rows.\
 The recursive query repeatedly builds on the previous result by joining with the CTE itself.\
 The recursion terminates when the recursive query returns an empty result set.
 
-
 ![alt text](data/img/Recursive_CTE_Course_Prerequisite_Flow.png "Recursive CTE Flow")
+
+### Understanding the execution of a recursive CTE
+
+Although a recursive CTE is defined recursively, PostgreSQL evaluates it iteratively.
+
+For a recursive CTE using `UNION ALL`, the evaluation process can be illustrated using the following pseudocode:
+
+```python
+working_table = execute_anchor_query()
+result = working_table.copy()
+
+while working_table:
+    working_table = execute_recursive_query(working_table)
+    result.extend(working_table)
+
+return result
+```
+
+The `working_table` contains the rows produced by the most recent iteration, whereas `result` contains all rows accumulated so far.
+
+During each iteration, the recursive query uses the current working table as input. The newly produced rows replace the contents of the working table and are appended to the accumulated result. The process terminates when the working table becomes empty.
 
 &nbsp;
 
