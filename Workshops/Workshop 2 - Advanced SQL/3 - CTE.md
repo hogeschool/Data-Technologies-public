@@ -94,7 +94,7 @@ SELECT * FROM course_tree;
 ````
 The anchor query defines the starting set of rows.\
 The recursive query repeatedly builds on the previous result by joining with the CTE itself.\
-The recursion stops implicitly when no new rows are produced.
+The recursion terminates when the recursive query returns an empty result set.
 
 &nbsp;
 
@@ -119,7 +119,6 @@ CREATE VIEW course_hierarchy as  (
     )
     SELECT * FROM course_tree
 );
-
 ```
 The view can be queried as follows:
 
@@ -128,6 +127,8 @@ SELECT *
 FROM course_hierarchy
 WHERE root_course_id = 76;
 ```
+
+![alt text](data/img/Recursive_CTE_Course_Prerequisite_Flow.png "Recursive CTE Flow")
 
 ## Aggregation & Statistical Computations
 

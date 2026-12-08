@@ -103,9 +103,7 @@ WHERE city = 'Amsterdam';
 
 #### Incompatible changes
 
-Changes that are incompatible with the existing column structure, such as removing columns, changing their data types, or changing their order, cannot be performed using `CREATE OR REPLACE VIEW`.
-
-Such changes may require dropping the existing view using `DROP VIEW` and creating a new view using `CREATE VIEW`.
+Changes that are incompatible with the existing column structure, such as removing columns, changing their data types, or changing their order, cannot be performed using `CREATE OR REPLACE VIEW`. Such changes may require dropping the existing view using `DROP VIEW` and creating a new view using `CREATE VIEW`.
 
 When dropping a view, dependencies on the view and previously granted access privileges must be taken into account.
 
