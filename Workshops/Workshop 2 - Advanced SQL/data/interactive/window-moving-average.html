@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moving average over a student partition</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f5f8fc;
+      color: #14243a;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main { max-width: 46rem; margin: auto; padding: clamp(1rem, 5vw, 3rem); }
+    h1 { margin: 0 0 .4rem; font-size: clamp(1.75rem, 5vw, 2.6rem); line-height: 1.15; }
+    h2 { margin: 0 0 .6rem; font-size: 1.15rem; }
+    p { margin: 0 0 1.2rem; }
+    .partition, .summary { border: 1px solid; border-radius: 1rem; padding: clamp(.85rem, 3vw, 1.4rem); }
+    .partition { background: #e9f2ff; border-color: #9ebce7; }
+    table { width: 100%; border-spacing: 0 .2rem; text-align: left; }
+    th, td { padding: .36rem .55rem; }
+    tbody th { width: 24%; }
+    tbody td:nth-child(2) { width: 24%; }
+    tbody tr { background: #d3e4fc; }
+    td, .result { font-variant-numeric: tabular-nums; }
+    tbody tr.in-frame { background: #99eee5; color: #073f3c; }
+    tbody tr.current { background: #006963; color: #fff; }
+    .controls { margin: 1.15rem 0; }
+    .controls label { font-weight: 650; }
+    input { display: block; width: 100%; margin: .45rem 0; accent-color: #006963; cursor: pointer; }
+    input:focus-visible { outline: 2px solid #185ab6; outline-offset: 4px; }
+    .ticks { display: flex; justify-content: space-between; padding-inline: .35rem; }
+    .summary { background: #fff; border-color: #cad7e6; }
+    .result { display: block; font-size: 1.5rem; font-weight: 700; color: #006963; }
+    .formula { display: block; overflow-wrap: anywhere; }
+    .sql { margin: .8rem 0 0; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Moving average</h1>
+    <p>Move the slider to average the current grade and up to two preceding grades in the student partition.</p>
+    <section class="partition" aria-labelledby="partition-title">
+      <h2 id="partition-title">Student partition</h2>
+      <table aria-labelledby="partition-title">
+        <thead><tr><th scope="col">Row</th><th scope="col">Grade</th><th scope="col">Window frame</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">1</th><td>6</td><td></td></tr>
+          <tr><th scope="row">2</th><td>8</td><td></td></tr>
+          <tr><th scope="row">3</th><td>7</td><td></td></tr>
+          <tr><th scope="row">4</th><td>9</td><td></td></tr>
+          <tr><th scope="row">5</th><td>5</td><td></td></tr>
+          <tr><th scope="row">6</th><td>8</td><td></td></tr>
+        </tbody>
+      </table>
+    </section>
+    <div class="controls">
+      <label for="row">Current row <span id="row-number">3</span></label>
+      <input id="row" type="range" min="1" max="6" step="1" value="3">
+      <div class="ticks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+    </div>
+    <section class="summary" aria-labelledby="average-title">
+      <h2 id="average-title">Window average</h2>
+      <output for="row" aria-live="polite">
+        <span class="result" id="average"></span>
+        <span class="formula" id="formula"></span>
+      </output>
+      <p class="sql"><code>ROWS BETWEEN 2 PRECEDING AND CURRENT ROW</code></p>
+    </section>
+  </main>
+  <script>
+    const rows = [...document.querySelectorAll('tbody tr')];
+    const grades = rows.map(row => Number(row.cells[1].textContent));
+    const slider = document.getElementById('row');
+    const rowNumber = document.getElementById('row-number');
+    const average = document.getElementById('average');
+    const formula = document.getElementById('formula');
+    const formatter = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
+
+    function render() {
+      const current = Number(slider.value) - 1;
+      const start = Math.max(0, current - 2);
+      const frame = grades.slice(start, current + 1);
+      const mean = frame.reduce((sum, grade) => sum + grade, 0) / frame.length;
+      const displayedMean = formatter.format(mean);
+      rowNumber.textContent = current + 1;
+      rows.forEach((row, index) => {
+        const isCurrent = index === current;
+        const inFrame = index >= start && index <= current;
+        row.classList.toggle('in-frame', inFrame);
+        row.classList.toggle('current', isCurrent);
+        row.cells[2].textContent = isCurrent ? 'Current row' : inFrame ? 'In frame' : '';
+      });
+      average.textContent = displayedMean;
+      const relation = Number(displayedMean) === mean ? '=' : '≈';
+      formula.textContent = `(${frame.join(' + ')}) ÷ ${frame.length} ${relation} ${displayedMean}`;
+    }
+
+    slider.addEventListener('input', render);
+    render();
+  </script>
+</body>
+</html>

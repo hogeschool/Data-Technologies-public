@@ -117,43 +117,66 @@ FROM students;
 Using `COUNT()` to calculate a cumulative count of students in each city:
 
 ````sql
-SELECT city, enrolled,
-       COUNT(*) OVER (PARTITION BY city ORDER BY enrolled ASC, id ASC) AS running_total
+SELECT id, city, enrolled,
+       COUNT(*) OVER (
+           PARTITION BY city
+           ORDER BY enrolled ASC, id ASC
+           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+       ) AS running_total
 FROM students
-ORDER BY city, enrolled;
+ORDER BY city, enrolled, id;
 ````
 
 *Shows how many students have enrolled in each city over time.*
 
 &nbsp;
 
-### 2.3. First & Last Course Taken Per Student
+### 2.3 Moving Average of Student Grades
+
+Using `AVG()` with rows-based windowing to calculate a moving average of grades:
+
+````sql
+SELECT e.student_id,
+       r.enrollment_id,
+       r.grade,
+       AVG(r.grade::numeric) OVER (
+           PARTITION BY e.student_id
+           ORDER BY r.enrollment_id
+           ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+       ) AS moving_avg
+FROM results r
+JOIN enrollments e ON r.enrollment_id = e.id
+WHERE r.grade ~ '^[0-9]+(\.[0-9]+)?$';
+````
+
+*Calculates a moving average of each student's three most recent numeric grades, excluding non-numeric assessments.*
+
+&nbsp;
+
+### 2.4. First & Last Course Taken Per Student
 
 Using `FIRST_VALUE()` and `LAST_VALUE()` to find a student's first and last courses:
 
 ````sql
-SELECT e.student_id, e.academic_year, c.name AS course_name,
-       FIRST_VALUE(c.name) OVER (PARTITION BY e.student_id ORDER BY e.academic_year ASC) AS first_course,
-       LAST_VALUE(c.name) OVER (PARTITION BY e.student_id ORDER BY e.academic_year ASC ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_course
+SELECT e.student_id,
+       e.academic_year,
+       c.name AS course_name,
+       FIRST_VALUE(c.name) OVER w AS first_course,
+       LAST_VALUE(c.name) OVER w AS last_course
 FROM enrollments e
-JOIN courses c ON e.course_id = c.id;
+JOIN courses c ON e.course_id = c.id
+WINDOW w AS (
+    PARTITION BY e.student_id
+    ORDER BY e.academic_year ASC, e.id ASC
+    ROWS BETWEEN UNBOUNDED PRECEDING
+             AND UNBOUNDED FOLLOWING
+);
 ````
 
 *Retrieves the first and last course a student enrolled in.*
 
 &nbsp;
 
-### 2.4. Moving Average of Student Grades
-
-Using `AVG()` with rows-based windowing to calculate a moving average of grades:
-
-````sql
-SELECT r.enrollment_id, r.grade,
-       AVG(grade::numeric) OVER (ORDER BY enrollment_id ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS moving_avg
-FROM results r;
-````
-
-*Smooths variations in grades by averaging each student's last three results.*
 
 &nbsp;
 
