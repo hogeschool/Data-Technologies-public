@@ -151,6 +151,8 @@ WHERE r.grade ~ '^[0-9]+(\.[0-9]+)?$';
 
 *Calculates a moving average of each student's three most recent numeric grades, excluding non-numeric assessments.*
 
+▶️ [Explore the interactive moving average example](https://hogeschool.github.io/Data-Technologies-public/Workshops/Workshop%202%20-%20Advanced%20SQL/data/interactive/window-moving-average.html)
+
 &nbsp;
 
 ### 2.4. First & Last Course Taken Per Student
