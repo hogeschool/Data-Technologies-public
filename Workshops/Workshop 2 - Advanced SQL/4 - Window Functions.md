@@ -202,13 +202,26 @@ ORDER BY credits DESC, id ASC;
 
 *Divides courses into quartiles, grouping similar ones together.*
 
-&nbsp;
-
-## 3. Performance Considerations
-
-- Indexing `PARTITION BY` columns improves performance.
-- Avoid excessive memory usage with large datasets.
-- Parallel execution can optimize queries in PostgreSQL.
+▶️ [Explore the interactive quartiles example](https://hogeschool.github.io/Data-Technologies-public/Workshops/Workshop%202%20-%20Advanced%20SQL/data/interactive/window-percentile-ranking.html)
 
 &nbsp;
-&nbsp;
+## 3. When to Use Window Functions
+
+Both aggregate functions and window functions allow calculations involving multiple rows. The main difference is how they affect the result set.
+
+| Requirement | SQL technique |
+|---|---|
+| Calculate a single value for each group | `GROUP BY` |
+| Calculate a group average while preserving individual rows | Window function |
+| Determine the ranking of individual rows | Window function |
+| Calculate a running total | Window function |
+| Calculate a moving average | Window function |
+| Compare an individual row with other rows in the same partition | Window function |
+
+When defining a window function, consider the following questions:
+
+1. **Partition:** Which rows belong together?
+2. **Ordering:** Does the calculation depend on the order of the rows?
+3. **Window frame:** Which rows within the partition should be included in the calculation for the current row?
+
+The answers to these questions determine how to construct the `OVER` clause.
