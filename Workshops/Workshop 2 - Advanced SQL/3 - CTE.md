@@ -109,8 +109,9 @@ working_table = execute_anchor_query()
 result = working_table.copy()
 
 while working_table:
-    working_table = execute_recursive_query(working_table)
-    result.extend(working_table)
+    new_rows = execute_recursive_query(working_table)
+    result.extend(new_rows)
+    working_table = new_rows
 
 return result
 ```
