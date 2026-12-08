@@ -17,18 +17,22 @@ When you query data from a view, the database system executes the query to retri
 
 ### Creating
 
-To create a new view, you use the `CREATE VIEW` statement followed by a query.
+To create a new view, you use the `CREATE VIEW` statement.
 
 ```sql
-CREATE VIEW [IF NOT EXISTS] view_name AS
---query
+CREATE VIEW [OR REPLACE] view_name AS
+-- view-defining query
 SELECT columns FROM table_name WHERE condition;
 ```
 
-In this syntax we start by setting the `name` of the view after `CREATE VIEW`. By optionally using `IF NOT EXISTS` option we can prevent creating a view that might already exist. After the `AS` we start our `SELECT` query, this is called a view defining query. The query can retrieve data from one or more tables, it acts as a normal query.
+To create a view, use the `CREATE VIEW` statement followed by the name of the view and the `AS` keyword.
+The query following `AS` is called the view-defining query. It specifies the data exposed by the view and can retrieve data from one or more tables or other views.
+
+The optional `OR REPLACE` clause allows an existing view definition to be replaced.
 
 > [!NOTE]
-> A view always shows up-to-date data! The database engine recreates the view, every time a user queries it.
+> A regular view does not store its query results. When a view is queried, the database engine uses the stored view definition to retrieve data from the underlying tables. 
+> Changes to the underlying data are therefore reflected in subsequent queries against the view.
 
 &nbsp;
 
