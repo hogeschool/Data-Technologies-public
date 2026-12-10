@@ -262,8 +262,6 @@ Running count — growing window frame<br/>
 </p>
 
 
-
-
 &nbsp;
 
 ## 5 Retrieving the First and Last Values
@@ -309,23 +307,50 @@ In this example, both `FIRST_VALUE()` and `LAST_VALUE()` reference the named win
 
 &nbsp;
 
-### 2.5. Percentile Ranking of Courses by Credit Count
+## 6 Dividing Student Results into Quartiles
 
-Using `NTILE(4)` to split courses into quartiles based on their credits:
+The `NTILE(n)` window function divides the rows within an ordered partition into a specified number of groups of approximately equal size. Each row is assigned a group number, starting at 1.
+
+Using `NTILE(4)`, we can divide student results within each course into four groups, also known as quartile groups, based on their grades.
 
 ````sql
-SELECT id, name, department, credits,
-       NTILE(4) OVER (ORDER BY credits DESC, id ASC) AS credit_quartile
-FROM courses
-ORDER BY credits DESC, id ASC;
+SELECT student_id,
+       course_name,
+       grade,
+       NTILE(4) OVER (
+           PARTITION BY course_id
+           ORDER BY grade DESC, result_id
+       ) AS grade_quartile
+FROM student_results
+ORDER BY course_name, grade_quartile, grade DESC, result_id;
 ````
 
-*Divides courses into quartiles, grouping similar ones together.*
+### Understanding the OVER clause
+- **PARTITION BY course_id** — Creates a separate partition for each course.
+- **ORDER BY grade DESC, result_id** — Defines the logical order of the rows within each partition, placing the highest grades first. The result_id ensures a deterministic order when grades are identical.
 
-▶️ [Explore the interactive quartiles example](https://hogeschool.github.io/Data-Technologies-public/Workshops/Workshop%202%20-%20Advanced%20SQL/data/interactive/window-percentile-ranking.html)
+The argument passed to NTILE() determines the number of groups. In this example, NTILE(4) divides each partition into four groups, provided that at least four rows are available.
+
+Like RANK(), DENSE_RANK() and ROW_NUMBER(), the NTILE() function does not use the window frame.
+
+### Handling unequal group sizes
+When the number of rows cannot be divided equally by the number of groups, the additional rows are distributed among the first groups.
+
+|Number of rows|	Group 1|	Group 2|	Group 3|	Group 4|
+|--------------|-----------|-----------|-----------|-----------|
+|8|	2|	2|	2|	2|
+|9|	3|	2|	2|	2|
+|10|	3|	3|	2|	2|
+|11|	3|	3|	3|	2|
+|12|	3|	3|	3|	3|
+
+### Handling identical values
+Unlike RANK() and DENSE_RANK(), the NTILE() function does not guarantee that rows with identical values are assigned to the same group. Its primary purpose is to distribute rows into groups of approximately equal size.
+
+▶️ [Explore the interactive n-tile example](https://hogeschool.github.io/Data-Technologies-public/Workshops/Workshop%202%20-%20Advanced%20SQL/data/interactive/window-ntile.html)
 
 &nbsp;
-## 3. When to Use Window Functions
+# When to Use Window Functions
 
 Both aggregate functions and window functions allow calculations involving multiple rows. The main difference is how they affect the result set.
 
