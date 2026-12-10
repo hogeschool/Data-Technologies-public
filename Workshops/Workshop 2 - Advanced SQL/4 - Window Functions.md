@@ -181,7 +181,7 @@ In the previous example, we used `RANK()` to rank students within each course ba
 
 SQL provides two additional window functions for assigning positions to rows within an ordered partition: `DENSE_RANK()` and `ROW_NUMBER()`.
 
-All three functions operate on an ordered partition. In the following descriptions, values refer to the values used in the ORDER BY clause.
+All three functions operate on an ordered partition. In the following descriptions, 'value(s)' refer to the values used in the ORDER BY clause.
 
 |Function|How is the value calculated?|
 |--------|----------------------------|
