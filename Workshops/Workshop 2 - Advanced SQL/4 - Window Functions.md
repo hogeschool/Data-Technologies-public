@@ -15,18 +15,22 @@ Unlike aggregation using GROUP BY, window functions do not reduce the number of 
 **Syntax**
 
 ````sql
-SELECT column_name, 
-       window_function() OVER (PARTITION BY column ORDER BY column)
+SELECT column_name,
+       window_function() OVER (
+           [PARTITION BY column]
+           [ORDER BY column]
+           [window_frame]
+       )
 FROM table_name;
 ````
 
 The `OVER` clause defines the context in which the window function operates.
 
-- **PARTITION BY**: Divides the rows into independent groups called partitions. If omitted, all rows form a single partition.
-- **ORDER BY**: Defines the order in which rows within a partition are processed by the window function.
-- **Window frame**: Defines which rows within the partition are included in the calculation relative to the current row, for functions that use a window frame.
+- **PARTITION BY**: Defines which rows belong together. Each group of rows is called a partition. If omitted, all rows form a single partition.
+- **ORDER BY**: Defines the logical order of rows within each partition.
+- **Window frame**: Defines the subset of rows within a partition used for the calculation of the current row. The frame may change as the current row changes.
 
-Both PARTITION BY and ORDER BY are optional.
+All three components of the `OVER` clause are optional. If none are specified (`OVER ()`), all rows form a single partition, no ordering is defined, and the window frame covers the entire partition.
 
 The window function is evaluated for each row, using the context defined by the OVER clause.
 
@@ -83,13 +87,15 @@ The result is:
 | David | Databases | 9 | 8 |
 | Emma | Databases | 7 | 8 |
 
+<p>
 <img src="data/img/student_result_window_function.svg"
      alt="Student result window function"
-     width="700">
-
-🟦 Python partition   🟩 Databases partition\
+     width="600"><br/>
+<sub>
+🟦 Python partition&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;🟩 Databases partition<br/>
 Each individual row is preserved. The average is calculated using the rows belonging to the same partition.
-
+</sub>
+</p>
 
 The `PARTITION BY course` clause divides the rows into partitions based on their course. For each individual row, the window function calculates the average grade using all rows within the same partition.
 
