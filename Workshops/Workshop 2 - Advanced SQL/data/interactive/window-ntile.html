@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dividing Student Results into Quartiles</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #193331;
+      --muted: #45605d;
+      --line: #cfdfdc;
+      --teal: #0f766e;
+      font: 100%/1.5 system-ui, sans-serif;
+      color: var(--ink);
+      background: #f5f8f7;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 62rem; margin: auto; padding: clamp(1rem, 5vw, 3rem) 1rem; }
+    h1 { margin: 0; font-size: clamp(1.65rem, 5vw, 2.25rem); line-height: 1.15; }
+    h2 { margin: 0; font-size: 1.15rem; }
+    p { margin: .65rem 0; }
+    header p, .note { color: var(--muted); }
+    code { font-size: .92em; }
+    .demo { margin-top: 1.4rem; padding: clamp(.85rem, 4vw, 1.6rem); background: white; border: 1px solid var(--line); border-radius: .85rem; }
+    .demo-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem 1rem; }
+    .controls { display: flex; align-items: center; gap: .6rem; }
+    select { min-height: 2.5rem; padding: .3rem .6rem; border: 1px solid var(--line); border-radius: .4rem; background: #f5f8f7; color: inherit; font: inherit; }
+    :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+    figure { margin: 1rem 0; }
+    figcaption { margin-bottom: .45rem; font-weight: 650; }
+    .bar { display: flex; min-height: 3rem; overflow: hidden; border-radius: .5rem; }
+    .bar > div { flex: var(--rows) 1 0; min-width: 0; display: grid; place-content: center; text-align: center; background: var(--group); color: white; font-size: .85rem; line-height: 1.25; }
+    .bar > div + div { box-shadow: inset 1px 0 white; }
+    .g1 { --group: #0f766e; --tint: #e4f6f2; }
+    .g2 { --group: #245c9e; --tint: #eaf2fc; }
+    .g3 { --group: #6a4595; --tint: #f2ebfa; }
+    .g4 { --group: #8d5216; --tint: #fbf0df; }
+    .note { font-size: .9rem; }
+    .table-wrap { overflow: hidden; border: 1px solid var(--line); border-radius: .5rem; }
+    table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; text-align: right; }
+    th, td { padding: .45rem clamp(.25rem, 2vw, .9rem); overflow-wrap: anywhere; }
+    thead { background: #eef4f3; font: .85rem/1.4 ui-monospace, monospace; }
+    tbody tr { border-top: 1px solid var(--line); background: var(--tint); }
+    tbody th { font-weight: 500; }
+    tbody td:last-child { color: var(--group); font-weight: 750; }
+    .group-start { border-top: 2px solid var(--group); }
+    .tie { display: inline-block; margin-inline-start: .35rem; padding: 0 .25em; border: 1px solid #956413; border-radius: .25rem; background: #fff3cc; color: #633d08; font-size: .72rem; white-space: nowrap; }
+    .sql { margin-top: 1.4rem; }
+    pre { overflow-x: auto; padding: 1rem; border: 1px solid var(--line); border-radius: .5rem; background: white; }
+    pre code { font-size: .85rem; }
+    @media (max-width: 430px) {
+      main { padding-inline: .5rem; }
+      .demo { padding-inline: .55rem; }
+      thead { font-size: .72rem; }
+      .tie { display: block; width: fit-content; margin-inline-start: auto; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Dividing Student Results into Quartiles</h1>
+      <p>Explore how <code>NTILE(4)</code> divides the ordered results within each course into four groups of roughly equal size.</p>
+    </header>
+
+    <section class="demo" aria-labelledby="course">
+      <div class="demo-heading">
+        <h2 id="course">Active partition · Databases</h2>
+        <div class="controls">
+          <label for="row-count">Number of results</label>
+          <select id="row-count">
+            <option>8</option>
+            <option selected>9</option>
+            <option>10</option>
+            <option>11</option>
+            <option>12</option>
+          </select>
+        </div>
+      </div>
+      <p class="note">The demo takes the selected number of highest results from the sample, then recalculates all four groups.</p>
+      <figure aria-live="polite" aria-atomic="true">
+        <figcaption>Distribution of rows</figcaption>
+        <div class="bar" id="distribution"></div>
+        <p class="note" id="distribution-note"></p>
+        <p class="note"><strong>Split tie</strong> means that students with the same grade are assigned to different groups. This happens when a group boundary falls between rows with the same grade.</p>
+        <p class="note" id="tie-note"></p>
+      </figure>
+      <div class="table-wrap">
+        <table aria-label="Databases results and their quartile groups">
+          <thead>
+            <tr>
+              <th scope="col">student_id</th>
+              <th scope="col">result_id</th>
+              <th scope="col">grade</th>
+              <th scope="col">grade_quartile</th>
+            </tr>
+          </thead>
+          <tbody id="results"></tbody>
+        </table>
+      </div>
+      <noscript><p>Enable JavaScript to change the number of results and see the quartile assignments.</p></noscript>
+    </section>
+
+    <section class="sql" aria-labelledby="sql-heading">
+      <h2 id="sql-heading">SQL query</h2>
+      <pre tabindex="0" aria-label="SQL query using NTILE"><code>SELECT student_id,
+       course_name,
+       grade,
+       NTILE(4) OVER (
+           PARTITION BY course_id
+           ORDER BY grade DESC, result_id
+       ) AS grade_quartile
+FROM student_results
+ORDER BY course_name, grade_quartile, grade DESC, result_id;</code></pre>
+      <p><code>PARTITION BY course_id</code> starts a separate calculation for each course. <code>ORDER BY grade DESC, result_id</code> puts the highest grades first and uses <code>result_id</code> to order rows with the same grade.</p>
+      <p>When the row count is indivisible by four, each remainder row goes to a different group, starting with group 1. Equal grades can fall on either side of a group boundary.</p>
+      <p><code>NTILE(4)</code> assigns each row a quartile group number. <code>NTILE</code> uses the entire ordered partition and ignores the window frame.</p>
+    </section>
+  </main>
+
+  <script>
+    const grades = [10, 9, 8, 8, 8, 7, 6, 6, 5, 4, 3, 2];
+    const sample = grades.map((grade, index) => ({
+      studentId: 101 + index,
+      resultId: 201 + index,
+      grade
+    }));
+    const orderedSample = [...sample].sort((a, b) => b.grade - a.grade || a.resultId - b.resultId);
+    const groupCount = 4;
+    const rowCount = document.getElementById('row-count');
+    const distribution = document.getElementById('distribution');
+    const distributionNote = document.getElementById('distribution-note');
+    const tieNote = document.getElementById('tie-note');
+    const results = document.getElementById('results');
+
+    function render() {
+      const count = Number(rowCount.value);
+      const base = Math.floor(count / groupCount);
+      const remainder = count % groupCount;
+      const sizes = Array.from({ length: groupCount }, (_, index) =>
+        base + Number(index < remainder)
+      );
+
+      let start = 0;
+      const rows = sizes.flatMap((size, index) => {
+        const groupRows = orderedSample.slice(start, start + size);
+        start += size;
+        return groupRows.map((row, position) => ({
+          ...row,
+          group: index + 1,
+          groupStart: index > 0 && position === 0
+        }));
+      });
+
+      const groupsByGrade = new Map();
+      for (const { grade, group } of rows) {
+        if (!groupsByGrade.has(grade)) groupsByGrade.set(grade, new Set());
+        groupsByGrade.get(grade).add(group);
+      }
+      const splitTies = [...groupsByGrade]
+        .filter(([, groups]) => groups.size > 1)
+        .map(([grade, groups]) => 'Grade ' + grade + ' spans groups ' + [...groups].join(' and ') + '.');
+
+      distribution.innerHTML = sizes.map((size, index) => {
+        const group = index + 1;
+        return '<div class="g' + group + '" style="--rows:' + size + '">' +
+          '<strong>Group ' + group + '</strong><span>' + size + ' rows</span></div>';
+      }).join('');
+      distributionNote.textContent = remainder
+        ? count + ' rows give each group ' + base + '. One extra row goes to ' +
+          (remainder === 1 ? 'group 1' : 'each of the first ' + remainder + ' groups') + '.'
+        : count + ' rows divide evenly into four groups of ' + base + '.';
+      tieNote.textContent = splitTies.join(' ') || 'All equal grades stay together at this row count.';
+
+      results.innerHTML = rows.map(({ studentId, resultId, grade, group, groupStart }) => {
+        const marker = groupsByGrade.get(grade).size > 1 ? '<span class="tie">Split tie</span>' : '';
+        return '<tr class="g' + group + (groupStart ? ' group-start' : '') + '">' +
+          '<th scope="row">' + studentId + '</th><td>' + resultId + '</td><td>' +
+          grade + marker + '</td><td>' + group + '</td></tr>';
+      }).join('');
+    }
+
+    rowCount.addEventListener('change', render);
+    render();
+  </script>
+</body>
+</html>
