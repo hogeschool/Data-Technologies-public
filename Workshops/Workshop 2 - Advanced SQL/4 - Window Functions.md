@@ -181,11 +181,13 @@ In the previous example, we used `RANK()` to rank students within each course ba
 
 SQL provides two additional window functions for assigning positions to rows within an ordered partition: `DENSE_RANK()` and `ROW_NUMBER()`.
 
-All three functions operate on an ordered partition, but they handle identical values differently:
+All three functions operate on an ordered partition. In the following descriptions, values refer to the values used in the ORDER BY clause.
 
-- **RANK()** — Assigns the same rank to rows with identical ordering values. Subsequent ranks may contain gaps.
-- **DENSE_RANK()** — Assigns the same rank to rows with identical ordering values, but does not leave gaps in the ranking.
-- **ROW_NUMBER()** — Assigns a unique sequential number to each row, even when rows have identical ordering values.
+|Function|How is the value calculated?|
+|--------|----------------------------|
+|RANK()|	1 + the number of preceding rows with a different value|
+|DENSE_RANK()|	1 + the number of distinct preceding values, excluding the current value|
+|ROW_NUMBER()|	1 + the total number of preceding rows|
 
 To understand these differences, we will extend the previous query to include all three functions and compare their results.
 
