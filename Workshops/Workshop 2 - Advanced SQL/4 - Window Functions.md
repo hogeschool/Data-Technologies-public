@@ -238,6 +238,8 @@ ORDER BY student_id, academic_year, result_id;
 - **ORDER BY academic_year, result_id** — Defines the logical order of the rows within each partition.
 - **ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW** — Defines a window frame containing all rows from the beginning of the partition up to and including the current row.
 
+▶️ [Explore the interactive running count example](https://hogeschool.github.io/Data-Technologies-public/Workshops/Workshop%202%20-%20Advanced%20SQL/data/interactive/window-running-count.html)
+
 ### Comparing window frames
 Unlike the moving average example, where the window frame contains a maximum of three rows, the running count uses a window frame that grows as the current row moves forward.
 
@@ -245,7 +247,7 @@ Unlike the moving average example, where the window frame contains a maximum of 
 Moving average — sliding window frame<br/>
 <img src="data/img/moving-average-sliding-window-frame.svg" alt="Moving average - Sliding window frame" width="600"><br/>
 <sub>
-  <img src="data/img/current-row.svg" width="12" height="12" />Current row&nbsp;&nbsp;<img src="data/img/window-frame.svg" width="12" height="12" />Other rows in the window frame
+  <img src="data/img/current-row.svg" width="12" height="12" />&nbsp;Current row&nbsp;&nbsp;<img src="data/img/window-frame.svg" width="12" height="12" />&nbsp;Other rows in the window frame
 </sub>
 </p>
 
@@ -253,12 +255,12 @@ Moving average — sliding window frame<br/>
 Running count — growing window frame<br/>
 <img src="data/img/running-count-growing-window-frame.svg" alt="Moving average - Sliding window frame" width="600"><br/>
 <sub>
-  <img src="data/img/current-row.svg" width="12" height="12" />Current row&nbsp;&nbsp;<img src="data/img/window-frame.svg" width="12" height="12" />Other rows in the window frame
+  <img src="data/img/current-row.svg" width="12" height="12" />&nbsp;Current row&nbsp;&nbsp;<img src="data/img/window-frame.svg" width="12" height="12" />&nbsp;Other rows in the window frame
 </sub>
 </p>
 
 
-▶️ [Explore the interactive running count example](https://hogeschool.github.io/Data-Technologies-public/Workshops/Workshop%202%20-%20Advanced%20SQL/data/interactive/window-running-count.html)
+
 
 &nbsp;
 
