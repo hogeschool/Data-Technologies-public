@@ -83,7 +83,10 @@ The result is:
 | David | Databases | 9 | 8 |
 | Emma | Databases | 7 | 8 |
 
-![alt text](data/img/student_result_window_function.svg "Student result window function")
+<img src="data/img/student_result_window_function.svg"
+     alt="Student result window function"
+     width="700">
+
 🟦 Python partition   🟩 Databases partition\
 Each individual row is preserved. The average is calculated using the rows belonging to the same partition.
 
