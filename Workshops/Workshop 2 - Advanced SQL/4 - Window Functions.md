@@ -40,7 +40,7 @@ All three components of the `OVER` clause are optional. If none are specified (`
 
 The window function is evaluated for each row, using the context defined by the OVER clause.
 
-## Understanding the concept
+### Understanding the concept
 
 Consider the following simplified subset of data from the `student_results` view.
 
@@ -264,7 +264,7 @@ Running count — growing window frame<br/>
 
 &nbsp;
 
-## 5 Retrieving the First and Last Values
+## 5. Retrieving the First and Last Values
 
 The `FIRST_VALUE()` and `LAST_VALUE()` window functions retrieve the value of an expression from the first and last row of the window frame, respectively.
 
@@ -307,7 +307,7 @@ In this example, both `FIRST_VALUE()` and `LAST_VALUE()` reference the named win
 
 &nbsp;
 
-## 6 Dividing Student Results into Quartiles
+## 6. Dividing Student Results into Quartiles
 
 The `NTILE(n)` window function divides the rows within an ordered partition into a specified number of groups of approximately equal size. Each row is assigned a group number, starting at 1.
 
