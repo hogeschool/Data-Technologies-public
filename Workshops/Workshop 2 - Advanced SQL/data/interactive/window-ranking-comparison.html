@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ranking Students Within a Course</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #193532;
+    --muted: #45605b;
+    --page: #f4f7f6;
+    --line: #cddcd8;
+    --partition: #eaf3f0;
+    --higher: #c9ebe5;
+    --tie: #faedc8;
+    --current: #11635d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+  main { width: min(100% - 2rem, 940px); margin: 1.5rem auto 3rem; }
+  h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 2.85rem); line-height: 1.12; letter-spacing: -.025em; }
+  h2 { font-size: 1.25rem; margin: 0; }
+  header > p, .counter, .legend, .detail, .note { color: var(--muted); }
+  header > p { margin: .85rem 0 1.75rem; }
+  .panel { background: white; border: 1px solid var(--line); border-radius: 16px; padding: clamp(1rem, 3.5vw, 2rem); }
+  .panel-heading, .controls { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+  .counter { white-space: nowrap; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: .65rem clamp(.55rem, 1.4vw, 1rem); text-align: left; }
+  th { background: var(--partition); font: 700 .88rem ui-monospace, monospace; }
+  th:nth-child(n+3), td:nth-child(n+3) { text-align: right; }
+  tbody td { border-top: 1px solid var(--line); }
+  tbody tr:nth-child(5) td { border-top-width: 3px; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { box-shadow: inset 0 0 0 2px var(--current); }
+  .partition { background: var(--partition); }
+  .higher { background: var(--higher); }
+  .tie { background: var(--tie); }
+  .current { background: var(--current); color: white; font-weight: 650; }
+  .student { border: 0; padding: 0; color: inherit; background: transparent; font: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  .legend { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; padding: 0; margin: 1rem 0; list-style: none; font-size: .88rem; }
+  .legend span { display: inline-block; vertical-align: -.1em; width: .9rem; height: .9rem; margin-right: .4rem; border: 1px solid var(--line); border-radius: 4px; }
+  .comparison { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+  .comparison h3 { margin: 0; font-size: 1rem; }
+  .calculation { border: 1px solid var(--line); border-radius: 10px; padding: .9rem; background: var(--page); }
+  .rule { margin: .4rem 0; font-size: .9rem; }
+  .value { margin: .35rem 0; font-size: 1.45rem; color: var(--current); font-weight: 700; }
+  .detail, .note { font-size: .9rem; }
+  .detail { margin: 0; }
+  .controls { margin-top: 1.25rem; }
+  .controls button { border: 1px solid var(--line); border-radius: 8px; padding: .55rem .8rem; background: var(--page); color: inherit; font: inherit; cursor: pointer; }
+  .controls button:disabled { opacity: .48; cursor: default; }
+  input[type="range"] { flex: 1; min-width: 0; accent-color: var(--current); }
+  .sql { margin-top: 1.75rem; }
+  pre { background: var(--partition); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; padding: 1rem; }
+  @media (max-width: 650px) { .comparison { grid-template-columns: 1fr; } }
+  @media (max-width: 390px) { .panel-heading { align-items: flex-start; flex-direction: column; gap: .2rem; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Ranking Students Within a Course</h1>
+    <p>Compare <code>RANK()</code>, <code>DENSE_RANK()</code>, and <code>ROW_NUMBER()</code> as they rank students by grade within each course.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="partition">
+    <div class="panel-heading">
+      <h2 id="partition">Active partition · Databases</h2>
+      <span class="counter" id="counter">Row 4 of 8</span>
+    </div>
+    <p>Select a student result or use the controls to see how its rankings are calculated.</p>
+    <div class="table-wrap">
+      <table aria-label="Student results and ranking values">
+        <thead>
+          <tr>
+            <th scope="col">student_id</th>
+            <th scope="col">course_name</th>
+            <th scope="col">grade</th>
+            <th scope="col">student_rank</th>
+            <th scope="col">dense_rank</th>
+            <th scope="col">row_number</th>
+          </tr>
+        </thead>
+        <tbody id="results"></tbody>
+      </table>
+    </div>
+    <ul class="legend" aria-label="Row highlights">
+      <li><span class="current" aria-hidden="true"></span>Current row</li>
+      <li><span class="higher" aria-hidden="true"></span>Higher grade in this course</li>
+      <li><span class="tie" aria-hidden="true"></span>Same grade in this course</li>
+      <li><span class="partition" aria-hidden="true"></span>Other rows in this course</li>
+    </ul>
+
+    <div class="comparison" aria-live="polite" aria-atomic="true">
+      <section class="calculation">
+        <h3><code>RANK()</code></h3>
+        <p class="rule">1 + the number of rows with a higher grade in this course</p>
+        <p class="value" id="rank-value"></p>
+        <p class="detail" id="rank-detail"></p>
+      </section>
+      <section class="calculation">
+        <h3><code>DENSE_RANK()</code></h3>
+        <p class="rule">1 + the number of distinct higher grades in this course</p>
+        <p class="value" id="dense-value"></p>
+        <p class="detail" id="dense-detail"></p>
+      </section>
+      <section class="calculation">
+        <h3><code>ROW_NUMBER()</code></h3>
+        <p class="rule">The row’s position in the ordered partition</p>
+        <p class="value" id="number-value"></p>
+        <p class="detail" id="number-detail"></p>
+      </section>
+    </div>
+    <div class="controls">
+      <button id="previous" type="button">Previous</button>
+      <input id="row-slider" type="range" min="1" max="8" step="1" value="4" aria-label="Select a result row">
+      <button id="next" type="button">Next</button>
+    </div>
+  </section>
+
+  <section class="sql" aria-labelledby="sql-heading">
+    <h2 id="sql-heading">Corresponding SQL query</h2>
+    <p class="note">The two Databases students with a grade of 8 can appear in either order. The <code>ROW_NUMBER()</code> values shown are one possible result. SQL guarantees their relative order only if the window’s <code>ORDER BY</code> includes a tie-breaker.</p>
+    <pre><code>SELECT student_id,
+       course_name,
+       grade,
+       RANK() OVER (
+           PARTITION BY course_id
+           ORDER BY grade DESC
+       ) AS student_rank,
+       DENSE_RANK() OVER (
+           PARTITION BY course_id
+           ORDER BY grade DESC
+       ) AS dense_rank,
+       ROW_NUMBER() OVER (
+           PARTITION BY course_id
+           ORDER BY grade DESC
+       ) AS row_number
+FROM student_results
+ORDER BY course_name, row_number;</code></pre>
+  </section>
+</main>
+<script>
+  // The display order illustrates one possible ordering of the grade-8 tie.
+  const results = [
+    { student: 101, course: "Databases", grade: 9 },
+    { student: 102, course: "Databases", grade: 8 },
+    { student: 103, course: "Databases", grade: 8 },
+    { student: 104, course: "Databases", grade: 7 },
+    { student: 103, course: "Python", grade: 9 },
+    { student: 101, course: "Python", grade: 8 },
+    { student: 104, course: "Python", grade: 7 },
+    { student: 102, course: "Python", grade: 6 }
+  ];
+
+  const element = id => document.getElementById(id);
+  const slider = element("row-slider");
+  const previous = element("previous");
+  const next = element("next");
+  let selectedIndex = 3;
+  const gradeList = new Intl.ListFormat("en");
+
+  const rankings = results.map(result => {
+    const partition = results.filter(row => row.course === result.course);
+    const higher = partition.filter(row => row.grade > result.grade);
+    const distinctGrades = [...new Set(higher.map(row => row.grade))];
+    return { higherCount: higher.length, distinctGrades, position: partition.indexOf(result) + 1 };
+  });
+
+  const rowViews = results.map((result, index) => {
+    const { higherCount, distinctGrades, position } = rankings[index];
+    const row = element("results").insertRow();
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "student";
+    button.textContent = result.student;
+    row.insertCell().append(button);
+    for (const value of [result.course, result.grade, higherCount + 1, distinctGrades.length + 1, position]) {
+      row.insertCell().textContent = value;
+    }
+    row.addEventListener("click", () => selectRow(index));
+    return { row, button };
+  });
+
+  function selectRow(index) {
+    selectedIndex = index;
+    const { student, course, grade } = results[index];
+    const { higherCount, distinctGrades, position } = rankings[index];
+    const distinctCount = distinctGrades.length;
+
+    element("partition").textContent = `Active partition · ${course}`;
+    element("counter").textContent = `Row ${index + 1} of ${results.length}`;
+    slider.value = index + 1;
+    slider.setAttribute("aria-valuetext", `Row ${index + 1} of ${results.length}, ${course}, student ${student}, grade ${grade}`);
+    previous.disabled = index === 0;
+    next.disabled = index === results.length - 1;
+
+    rowViews.forEach(({ row, button }, rowIndex) => {
+      const result = results[rowIndex];
+      let highlight = "";
+      let description = "Another course";
+      if (rowIndex === index) {
+        highlight = "current";
+        description = "Current row";
+      } else if (result.course === course) {
+        highlight = "partition";
+        description = "Lower grade in this course";
+        if (result.grade > grade) {
+          highlight = "higher";
+          description = "Higher grade in this course";
+        } else if (result.grade === grade) {
+          highlight = "tie";
+          description = "Same grade in this course";
+        }
+      }
+      row.className = highlight;
+      button.setAttribute("aria-pressed", String(rowIndex === index));
+      button.setAttribute("aria-label", `Student ${result.student}, ${result.course}, grade ${result.grade}. ${description}.`);
+    });
+
+    element("rank-value").textContent = `1 + ${higherCount} = ${higherCount + 1}`;
+    element("rank-detail").textContent = higherCount === 1
+      ? `In ${course}, 1 row has a grade above ${grade}.`
+      : `In ${course}, ${higherCount} rows have a grade above ${grade}.`;
+    element("dense-value").textContent = `1 + ${distinctCount} = ${distinctCount + 1}`;
+    element("dense-detail").textContent = distinctCount === 0
+      ? `In ${course}, no grade is higher than ${grade}.`
+      : `In ${course}, the higher ${distinctCount === 1 ? "grade is" : "grades are"} ${gradeList.format(distinctGrades.map(String))}.`;
+    element("number-value").textContent = position;
+    element("number-detail").textContent = `Student ${student} is in position ${position} in the displayed ${course} order.`;
+  }
+
+  previous.addEventListener("click", () => selectRow(selectedIndex - 1));
+  next.addEventListener("click", () => selectRow(selectedIndex + 1));
+  slider.addEventListener("input", () => selectRow(Number(slider.value) - 1));
+  selectRow(selectedIndex);
+</script>
+</body>
+</html>

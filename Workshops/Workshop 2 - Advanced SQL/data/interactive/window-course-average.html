@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Course average with a SQL window function</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f1f5f9;
+      color: #172333;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main { max-width: 46rem; margin: auto; padding: 2.5rem 1rem; }
+    h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.5rem); line-height: 1.15; }
+    h2 { margin: 0 0 .65rem; font-size: 1.125rem; }
+    p { margin: .5rem 0 0; }
+    section, pre {
+      margin: 1rem 0 0;
+      padding: clamp(.65rem, 3vw, 1.25rem);
+      border: 1px solid #b5c5d8;
+      border-radius: 1rem;
+    }
+    pre { background: #fff; overflow-x: auto; font-size: .875rem; }
+    .data { background: #e4eefc; }
+    .result { background: #fff; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-spacing: 0 3px; white-space: nowrap; }
+    th, td { padding: .35rem .5rem; text-align: left; }
+    thead { font: 600 .85rem/1.5 ui-monospace, monospace; }
+    tbody tr { background: #cddff7; }
+    .ready tbody tr { cursor: pointer; }
+    tbody .partition { background: #a4e8e2; }
+    tbody .current { background: #075b59; color: #fff; }
+    .row-choice {
+      background: transparent;
+      border: 0;
+      padding: .15rem 0;
+      color: inherit;
+      font: inherit;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem; }
+    [hidden] { display: none; }
+    .controls button {
+      font: inherit;
+      padding: .3rem .65rem;
+      border: 1px solid #8299ae;
+      border-radius: .45rem;
+      background: #fff;
+      color: #172333;
+    }
+    .controls button:enabled { cursor: pointer; }
+    .controls button:disabled { opacity: .55; }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+    .position { margin-inline-start: .25rem; }
+    #formula { color: #075b59; font-size: 1.35rem; font-weight: 700; }
+    @media (max-width: 460px) {
+      main { padding: 1.5rem .75rem; }
+      th, td { padding-inline: .25rem; font-size: .75rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Course average</h1>
+    <p>Each row keeps its own grade and gets the average grade for its course. Select a student row to see which grades contribute to that average.</p>
+
+    <pre aria-label="SQL query" tabindex="0"><code>SELECT student_id, course_name, grade,
+       AVG(grade) OVER (PARTITION BY course_name) AS course_avg
+FROM student_results;</code></pre>
+
+    <section class="data" aria-labelledby="results-title">
+      <h2 id="results-title"><code>student_results</code> with course averages</h2>
+      <div class="table-scroll">
+        <table aria-labelledby="results-title">
+          <thead>
+            <tr>
+              <th scope="col">student_id</th>
+              <th scope="col">course_name</th>
+              <th scope="col">grade</th>
+              <th scope="col">course_avg</th>
+              <th scope="col">Selection</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="partition current"><th scope="row">101</th><td>Python</td><td>8</td><td>7</td><td>Current row</td></tr>
+            <tr class="partition"><th scope="row">102</th><td>Python</td><td>6</td><td>7</td><td>In partition</td></tr>
+            <tr class="partition"><th scope="row">103</th><td>Python</td><td>7</td><td>7</td><td>In partition</td></tr>
+            <tr><th scope="row">104</th><td>Databases</td><td>9</td><td>8</td><td></td></tr>
+            <tr><th scope="row">105</th><td>Databases</td><td>7</td><td>8</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="controls" hidden>
+        <button type="button" id="previous">Previous</button>
+        <button type="button" id="next">Next</button>
+        <span class="position" id="position"></span>
+      </div>
+    </section>
+
+    <section class="result" aria-labelledby="average-title">
+      <h2 id="average-title">Window average</h2>
+      <div aria-live="polite" aria-atomic="true">
+        <p id="partition-description">Student 101 · Python partition · 3 grades</p>
+        <p id="formula">(8 + 6 + 7) ÷ 3 = 7</p>
+      </div>
+      <p><code>PARTITION BY course_name</code> gives every row in the same course the same average. All five student rows stay in the result.</p>
+    </section>
+  </main>
+
+  <script>
+    const table = document.querySelector('table');
+    const controls = document.querySelector('.controls');
+    const previous = document.querySelector('#previous');
+    const next = document.querySelector('#next');
+    const position = document.querySelector('#position');
+    const description = document.querySelector('#partition-description');
+    const formula = document.querySelector('#formula');
+    let currentIndex = 0;
+
+    const rows = Array.from(table.tBodies[0].rows, (row, index) => {
+      const [idCell, courseCell, gradeCell, , status] = row.cells;
+      const studentId = idCell.textContent;
+      const choice = document.createElement('button');
+      choice.type = 'button';
+      choice.className = 'row-choice';
+      choice.textContent = studentId;
+      choice.setAttribute('aria-label', 'Select student ' + studentId);
+      idCell.replaceChildren(choice);
+      row.addEventListener('click', () => selectRow(index));
+      return { row, choice, status, studentId, course: courseCell.textContent, grade: Number(gradeCell.textContent) };
+    });
+
+    function selectRow(index) {
+      currentIndex = index;
+      const current = rows[index];
+      const grades = rows.filter(entry => entry.course === current.course).map(entry => entry.grade);
+      const average = grades.reduce((sum, grade) => sum + grade, 0) / grades.length;
+
+      rows.forEach(entry => {
+        const inPartition = entry.course === current.course;
+        const isCurrent = entry === current;
+        entry.row.classList.toggle('partition', inPartition);
+        entry.row.classList.toggle('current', isCurrent);
+        entry.choice.setAttribute('aria-current', String(isCurrent));
+        entry.status.textContent = isCurrent ? 'Current row' : inPartition ? 'In partition' : '';
+      });
+
+      position.textContent = 'Row ' + (index + 1) + ' of ' + rows.length;
+      description.textContent = 'Student ' + current.studentId + ' · ' + current.course + ' partition · ' + grades.length + ' grades';
+      formula.textContent = '(' + grades.join(' + ') + ') ÷ ' + grades.length + ' = ' + average;
+
+      previous.disabled = index === 0;
+      next.disabled = index === rows.length - 1;
+    }
+
+    previous.addEventListener('click', () => selectRow(currentIndex - 1));
+    next.addEventListener('click', () => selectRow(currentIndex + 1));
+    selectRow(0);
+    controls.hidden = false;
+    table.classList.add('ready');
+  </script>
+</body>
+</html>

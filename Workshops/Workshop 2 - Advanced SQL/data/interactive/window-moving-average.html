@@ -3,102 +3,205 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Moving average over a student partition</title>
+  <title>Calculating a Moving Average</title>
   <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: #f5f8fc;
-      color: #14243a;
-      font: 1rem/1.5 system-ui, sans-serif;
+    :root {
+      color-scheme: light;
+      --ink: #193331;
+      --muted: #45605d;
+      --line: #cfdfdc;
+      --teal: #116861;
+      --frame: #ccece6;
+      --partition: #edf5f3;
+      font: 100%/1.5 system-ui, sans-serif;
+      color: var(--ink);
+      background: #f5f8f7;
     }
-    main { max-width: 46rem; margin: auto; padding: clamp(1rem, 5vw, 3rem); }
-    h1 { margin: 0 0 .4rem; font-size: clamp(1.75rem, 5vw, 2.6rem); line-height: 1.15; }
-    h2 { margin: 0 0 .6rem; font-size: 1.15rem; }
-    p { margin: 0 0 1.2rem; }
-    .partition, .summary { border: 1px solid; border-radius: 1rem; padding: clamp(.85rem, 3vw, 1.4rem); }
-    .partition { background: #e9f2ff; border-color: #9ebce7; }
-    table { width: 100%; border-spacing: 0 .2rem; text-align: left; }
-    th, td { padding: .36rem .55rem; }
-    tbody th { width: 24%; }
-    tbody td:nth-child(2) { width: 24%; }
-    tbody tr { background: #d3e4fc; }
-    td, .result { font-variant-numeric: tabular-nums; }
-    tbody tr.in-frame { background: #99eee5; color: #073f3c; }
-    tbody tr.current { background: #006963; color: #fff; }
-    .controls { margin: 1.15rem 0; }
-    .controls label { font-weight: 650; }
-    input { display: block; width: 100%; margin: .45rem 0; accent-color: #006963; cursor: pointer; }
-    input:focus-visible { outline: 2px solid #185ab6; outline-offset: 4px; }
-    .ticks { display: flex; justify-content: space-between; padding-inline: .35rem; }
-    .summary { background: #fff; border-color: #cad7e6; }
-    .result { display: block; font-size: 1.5rem; font-weight: 700; color: #006963; }
-    .formula { display: block; overflow-wrap: anywhere; }
-    .sql { margin: .8rem 0 0; overflow-wrap: anywhere; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 46rem; margin: auto; padding: clamp(1rem, 5vw, 3rem) 1rem; }
+    h1 { margin: 0; font-size: clamp(1.65rem, 5vw, 2.25rem); line-height: 1.15; }
+    p { margin: .65rem 0; }
+    header p { color: var(--muted); }
+    code { font-size: .92em; }
+    .demo { margin-top: 1.4rem; padding: clamp(.85rem, 4vw, 1.6rem); background: white; border: 1px solid var(--line); border-radius: .85rem; }
+    .demo-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .25rem 1rem; margin-bottom: .75rem; }
+    h2 { margin: 0; font-size: 1.15rem; }
+    .row-count { color: var(--muted); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: .5rem; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; text-align: right; }
+    th, td { padding: .5rem clamp(.35rem, 2vw, .9rem); }
+    thead { background: #eef4f3; font: .85rem/1.4 ui-monospace, monospace; }
+    tbody tr { border-top: 1px solid var(--line); cursor: pointer; }
+    tbody th { padding: 0; font-weight: 500; }
+    .result { display: block; width: 100%; padding: .55rem clamp(.35rem, 2vw, .9rem); border: 0; background: transparent; color: inherit; font: inherit; text-align: right; cursor: pointer; }
+    tbody tr:hover { box-shadow: inset 0 0 0 2px var(--teal); }
+    tbody + tbody tr:first-child { border-top: 3px solid #9dbbb5; }
+    tbody .in-partition { background: var(--partition); }
+    tbody .in-frame { background: var(--frame); }
+    tbody .current { background: var(--teal); color: white; }
+    .current td:last-child { font-weight: 700; }
+    .legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: .8rem 0 1rem; color: var(--muted); font-size: .85rem; }
+    .legend span { display: inline-flex; align-items: center; gap: .4rem; }
+    .swatch { width: .85rem; height: .85rem; border: 1px solid var(--line); border-radius: .2rem; background: var(--frame); }
+    .swatch.partition { background: var(--partition); }
+    .swatch.current { background: var(--teal); border-color: var(--teal); }
+    .calculation { border-top: 1px solid var(--line); padding: 1rem 0; text-align: center; }
+    .calculation h3 { margin: 0 0 .45rem; font-size: .95rem; font-weight: 600; }
+    .equation { display: flex; justify-content: center; align-items: center; gap: .65rem; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+    .fraction { display: inline-grid; min-width: 2rem; }
+    #numerator { border-bottom: 1px solid currentColor; padding: 0 .4rem; }
+    #average { color: var(--teal); }
+    .controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .6rem; align-items: center; }
+    .controls button { min-height: 2.5rem; padding: .35rem .7rem; border: 1px solid var(--line); border-radius: .4rem; background: #f5f8f7; color: inherit; font: inherit; cursor: pointer; }
+    .controls button:not(:disabled):hover { background: var(--frame); }
+    .controls button:disabled { opacity: .48; cursor: default; }
+    input { width: 100%; margin: 0; accent-color: var(--teal); }
+    :focus-visible { outline: 2px solid #19756c; outline-offset: 2px; }
+    .result:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+    .frame-note { margin: 1rem 0 0; font-size: .9rem; color: var(--muted); }
+    .frame-note code { overflow-wrap: anywhere; }
+    @media (max-width: 430px) {
+      main { padding-inline: .5rem; }
+      .demo { padding-inline: .55rem; }
+      thead { font-size: .72rem; }
+      thead th { overflow-wrap: anywhere; }
+    }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Moving average</h1>
-    <p>Move the slider to average the current grade and up to two preceding grades in the student partition.</p>
-    <section class="partition" aria-labelledby="partition-title">
-      <h2 id="partition-title">Student partition</h2>
-      <table aria-labelledby="partition-title">
-        <thead><tr><th scope="col">Row</th><th scope="col">Grade</th><th scope="col">Window frame</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">1</th><td>6</td><td></td></tr>
-          <tr><th scope="row">2</th><td>8</td><td></td></tr>
-          <tr><th scope="row">3</th><td>7</td><td></td></tr>
-          <tr><th scope="row">4</th><td>9</td><td></td></tr>
-          <tr><th scope="row">5</th><td>5</td><td></td></tr>
-          <tr><th scope="row">6</th><td>8</td><td></td></tr>
-        </tbody>
-      </table>
-    </section>
-    <div class="controls">
-      <label for="row">Current row <span id="row-number">3</span></label>
-      <input id="row" type="range" min="1" max="6" step="1" value="3">
-      <div class="ticks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
-    </div>
-    <section class="summary" aria-labelledby="average-title">
-      <h2 id="average-title">Window average</h2>
-      <output for="row" aria-live="polite">
-        <span class="result" id="average"></span>
-        <span class="formula" id="formula"></span>
-      </output>
-      <p class="sql"><code>ROWS BETWEEN 2 PRECEDING AND CURRENT ROW</code></p>
+    <header>
+      <h1>Calculating a Moving Average</h1>
+      <p>Explore how a moving average is calculated for two students in the <code>student_results</code> view.</p>
+    </header>
+
+    <section class="demo" aria-labelledby="student">
+      <div class="demo-heading">
+        <h2 id="student">Active partition · Student 101</h2>
+        <span class="row-count" id="row-count">Row 4 of 12</span>
+      </div>
+      <div class="table-wrap">
+        <table id="results" aria-label="Student results and moving averages">
+          <thead>
+            <tr>
+              <th scope="col">student_id</th>
+              <th scope="col">result_id</th>
+              <th scope="col">academic_year</th>
+              <th scope="col">grade</th>
+              <th scope="col">moving_avg</th>
+            </tr>
+          </thead>
+        </table>
+      </div>
+      <div class="legend">
+        <span><i class="swatch current" aria-hidden="true"></i>Current row</span>
+        <span><i class="swatch" aria-hidden="true"></i>Preceding rows in the window frame</span>
+        <span><i class="swatch partition" aria-hidden="true"></i>Other rows in the active partition</span>
+      </div>
+
+      <div class="calculation">
+        <h3>Moving average for the current row</h3>
+        <div class="equation" aria-hidden="true">
+          <span class="fraction"><span id="numerator"></span><span id="denominator"></span></span>
+          <span>=</span>
+          <strong id="average"></strong>
+        </div>
+        <div id="announcement" class="sr-only" role="status"></div>
+      </div>
+
+      <div class="controls">
+        <button id="previous" type="button">Previous</button>
+        <input id="slider" type="range" min="1" max="12" step="1" value="4" aria-label="Current row">
+        <button id="next" type="button">Next</button>
+      </div>
+      <p class="frame-note"><code>PARTITION BY student_id</code><br>
+        Each student’s results form a partition. Within each partition, rows are ordered by <code>academic_year, result_id</code>.</p>
+      <p class="frame-note"><code>ROWS BETWEEN 2 PRECEDING AND CURRENT ROW</code><br>
+        The frame includes the current row and up to two preceding rows in the same partition. The frame starts again with one grade at the first row of each student.</p>
     </section>
   </main>
-  <script>
-    const rows = [...document.querySelectorAll('tbody tr')];
-    const grades = rows.map(row => Number(row.cells[1].textContent));
-    const slider = document.getElementById('row');
-    const rowNumber = document.getElementById('row-number');
-    const average = document.getElementById('average');
-    const formula = document.getElementById('formula');
-    const formatter = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
 
-    function render() {
-      const current = Number(slider.value) - 1;
-      const start = Math.max(0, current - 2);
-      const frame = grades.slice(start, current + 1);
-      const mean = frame.reduce((sum, grade) => sum + grade, 0) / frame.length;
-      const displayedMean = formatter.format(mean);
-      rowNumber.textContent = current + 1;
-      rows.forEach((row, index) => {
-        const isCurrent = index === current;
-        const inFrame = index >= start && index <= current;
-        row.classList.toggle('in-frame', inFrame);
-        row.classList.toggle('current', isCurrent);
-        row.cells[2].textContent = isCurrent ? 'Current row' : inFrame ? 'In frame' : '';
+  <script>
+    const partitions = [
+      { studentId: 101, firstResultId: 201, grades: [6, 8, 7, 9, 5, 8] },
+      { studentId: 102, firstResultId: 207, grades: [9, 5, 8, 6, 7, 9] }
+    ];
+    const years = [2024, 2024, 2025, 2025, 2026, 2026];
+
+    const table = document.getElementById('results');
+    const partitionLabel = document.getElementById('student');
+    const slider = document.getElementById('slider');
+    const previous = document.getElementById('previous');
+    const next = document.getElementById('next');
+    const rowCount = document.getElementById('row-count');
+    const numerator = document.getElementById('numerator');
+    const denominator = document.getElementById('denominator');
+    const average = document.getElementById('average');
+    const announcement = document.getElementById('announcement');
+    let currentIndex = slider.valueAsNumber - 1;
+
+    const rows = partitions.flatMap(({ studentId, firstResultId, grades }) => {
+      const group = table.createTBody();
+      group.setAttribute('aria-label', 'Partition for student ' + studentId);
+      return grades.map((grade, position) => {
+        const id = firstResultId + position;
+        const frameGrades = grades.slice(Math.max(0, position - 2), position + 1);
+        const sum = frameGrades.reduce((total, grade) => total + grade, 0);
+        const value = (sum / frameGrades.length).toFixed(2);
+        const row = group.insertRow();
+        row.insertCell().textContent = studentId;
+        const heading = document.createElement('th');
+        heading.scope = 'row';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'result';
+        button.textContent = id;
+        button.setAttribute('aria-label', 'Select result ' + id + ' for student ' + studentId);
+        heading.append(button);
+        row.append(heading);
+        row.insertCell().textContent = years[position];
+        row.insertCell().textContent = grade;
+        row.insertCell().textContent = value;
+        row.addEventListener('click', () => selectRow(row.rowIndex - 1));
+        return { row, button, studentId, frameGrades, value };
       });
-      average.textContent = displayedMean;
-      const relation = Number(displayedMean) === mean ? '=' : '≈';
-      formula.textContent = `(${frame.join(' + ')}) ÷ ${frame.length} ${relation} ${displayedMean}`;
+    });
+
+    function selectRow(index) {
+      currentIndex = index;
+      const { studentId, frameGrades, value } = rows[index];
+      const start = index - frameGrades.length + 1;
+      rows.forEach(({ row, button, studentId: rowStudentId }, position) => {
+        row.classList.toggle('in-partition', rowStudentId === studentId);
+        row.classList.toggle('current', position === index);
+        row.classList.toggle('in-frame', position >= start && position < index);
+        if (position === index) {
+          button.setAttribute('aria-current', 'true');
+        } else {
+          button.removeAttribute('aria-current');
+        }
+      });
+
+      const positionLabel = 'Row ' + (index + 1) + ' of ' + rows.length;
+      const terms = frameGrades.join(' + ');
+      partitionLabel.textContent = 'Active partition · Student ' + studentId;
+      rowCount.textContent = positionLabel;
+      numerator.textContent = terms;
+      denominator.textContent = frameGrades.length;
+      average.textContent = value;
+      announcement.textContent = 'Student ' + studentId + '. ' + positionLabel + '. (' + terms + ') divided by ' + frameGrades.length + ' equals ' + value + '.';
+      slider.value = index + 1;
+      slider.setAttribute('aria-valuetext', positionLabel);
+      previous.disabled = index === 0;
+      next.disabled = index === rows.length - 1;
     }
 
-    slider.addEventListener('input', render);
-    render();
+    previous.addEventListener('click', () => selectRow(currentIndex - 1));
+    next.addEventListener('click', () => selectRow(currentIndex + 1));
+    slider.addEventListener('input', () => selectRow(slider.valueAsNumber - 1));
+    selectRow(currentIndex);
   </script>
 </body>
 </html>
