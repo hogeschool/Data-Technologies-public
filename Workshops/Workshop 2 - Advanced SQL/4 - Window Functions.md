@@ -266,29 +266,43 @@ Running count — growing window frame<br/>
 
 &nbsp;
 
-### 2.4. First & Last Course Taken Per Student
+## 5 Retrieving the First and Last Values
 
-Using `FIRST_VALUE()` and `LAST_VALUE()` to find a student's first and last courses:
+The `FIRST_VALUE()` and `LAST_VALUE()` window functions retrieve the value of an expression from the first and last row of the window frame, respectively.
+
+Using the student_results view, we can retrieve the first and last grade of each student alongside their individual grades.
+
 
 ````sql
-SELECT e.student_id,
-       e.academic_year,
-       c.name AS course_name,
-       FIRST_VALUE(c.name) OVER w AS first_course,
-       LAST_VALUE(c.name) OVER w AS last_course
-FROM enrollments e
-JOIN courses c ON e.course_id = c.id
+SELECT student_id,
+       academic_year,
+       course_name,
+       grade,
+       FIRST_VALUE(grade) OVER w AS first_grade,
+       LAST_VALUE(grade) OVER w AS last_grade
+FROM student_results
 WINDOW w AS (
-    PARTITION BY e.student_id
-    ORDER BY e.academic_year ASC, e.id ASC
+    PARTITION BY student_id
+    ORDER BY academic_year, result_id
     ROWS BETWEEN UNBOUNDED PRECEDING
              AND UNBOUNDED FOLLOWING
-);
+)
+ORDER BY student_id, academic_year, result_id;
 ````
 
-*Retrieves the first and last course a student enrolled in.*
+### Understanding the OVER clause
+- **PARTITION BY student_id** — Creates a separate partition for each student.
+- **ORDER BY academic_year, result_id** — Defines the logical order of the rows within each partition.
+- **ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING** — Defines a window frame containing all rows within the partition, regardless of the position of the current row.
+Unlike the moving average and running count examples, the window frame remains unchanged as the current row moves forward.
 
-▶️ [Explore the interactive running total example](https://hogeschool.github.io/Data-Technologies-public/Workshops/Workshop%202%20-%20Advanced%20SQL/data/interactive/window-first-last.html)
+### Understanding named windows
+When multiple window functions use the same window definition, the `WINDOW` clause allows us to define it once and reference it by name.
+
+In this example, both `FIRST_VALUE()` and `LAST_VALUE()` reference the named window `w`.
+
+
+▶️ [Explore the interactive first-last example](https://hogeschool.github.io/Data-Technologies-public/Workshops/Workshop%202%20-%20Advanced%20SQL/data/interactive/window-first-last.html)
 
 &nbsp;
 

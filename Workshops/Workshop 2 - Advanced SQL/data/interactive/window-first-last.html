@@ -1,122 +1,269 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>First &amp; Last Course Taken Per Student</title>
-<style>
-:root{color-scheme:light;--ink:#163049;--muted:#456276;--line:#cbdde6;--teal:#086d70;--wash:#e0f6f3;--blue:#e8f3fb;font:100%/1.55 system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#e9f4fd,#f5fafb 55%,#e9f7f4);min-height:100vh}
-main{width:min(68rem,100% - 2rem);margin:auto;padding:2.5rem 0 3rem}
-header{margin-bottom:1.5rem}h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.12;letter-spacing:-.035em;margin:.45rem 0 .65rem}
-h2{font-size:1.13rem;margin:0 0 .65rem}p{margin:.5rem 0}.eyebrow{font-size:.85rem;font-weight:700;color:var(--teal)}
-.intro{max-width:70ch;color:var(--muted)}.card{background:white;border:1px solid var(--line);border-radius:1rem;padding:clamp(.85rem,3vw,1.35rem);min-width:0}
-.flow{display:grid;gap:1rem}.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
-.controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem 1rem;align-items:center}label{font-weight:650}
-input[type=range]{width:100%;margin:.2rem 0;accent-color:var(--teal);grid-column:1/-1;min-height:2rem}
-output{color:var(--teal);font-weight:700}fieldset{border:0;margin:.65rem 0 0;padding:0;min-width:0}legend{font-weight:650}
-.choice{display:inline-flex;align-items:center;gap:.35rem;margin:.25rem .8rem .25rem 0;font-weight:500;min-height:2rem}input[type=radio]{accent-color:var(--teal)}
-.status{background:var(--wash);border-left:.25rem solid #218987;padding:.7rem .9rem;border-radius:.3rem;margin-top:.7rem}
-.note{color:var(--muted);font-size:.9rem}.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:.65rem}
-table{width:100%;border-collapse:collapse;font-size:.92rem;text-align:left}th,td{padding:.52rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}thead{background:#edf5fa}tbody tr:last-child td{border-bottom:0}
-tr.in-frame td{background:var(--blue)}tr.current td{background:var(--wash);font-weight:650}tr.current td:first-child{box-shadow:inset .24rem 0 var(--teal)}
-caption{text-align:left;padding:.6rem .7rem;color:var(--muted)}pre{margin:0;padding:1rem;overflow:auto;background:#17334d;color:#eefaff;border-radius:.65rem;font-size:.86rem;tab-size:2}
-:focus-visible{outline:2px solid #08788b;outline-offset:3px}.chain{list-style:none;padding:0;margin:.7rem 0;display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}.chain li{border-radius:.45rem;background:var(--blue);padding:.35rem .55rem}.chain li.current{background:var(--wash);outline:2px solid var(--teal)}.chain li.arrow{background:transparent;padding:0}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;margin:.7rem 0}.tiles div{padding:.55rem;border-radius:.45rem;background:var(--blue);text-align:center}.tiles .current{outline:2px solid var(--teal);background:var(--wash)}
-@media(max-width:42rem){.split{grid-template-columns:1fr}main{padding-top:1.3rem}}
-@media(max-width:26rem){.tiles{grid-template-columns:repeat(2,1fr)}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retrieving the First and Last Values</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #193331;
+      --muted: #45605d;
+      --line: #cfdfdc;
+      --teal: #0f766e;
+      --frame: #ccfbf1;
+      font: 100%/1.5 system-ui, sans-serif;
+      color: var(--ink);
+      background: #f5f8f7;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 62rem; margin: auto; padding: clamp(1rem, 5vw, 3rem) 1rem; }
+    h1 { margin: 0; font-size: clamp(1.65rem, 5vw, 2.25rem); line-height: 1.15; }
+    p { margin: .65rem 0; }
+    header p { color: var(--muted); }
+    code { font-size: .92em; }
+    .demo { margin-top: 1.4rem; padding: clamp(.85rem, 4vw, 1.6rem); background: white; border: 1px solid var(--line); border-radius: .85rem; }
+    .demo-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .25rem 1rem; margin-bottom: .75rem; }
+    h2 { margin: 0; font-size: 1.15rem; }
+    .row-count { color: var(--muted); }
+    .table-wrap { border: 1px solid var(--line); border-radius: .5rem; }
+    table { table-layout: fixed; width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; text-align: right; }
+    th, td { padding: .5rem clamp(.35rem, 2vw, .9rem); }
+    thead { background: #eef4f3; font: .85rem/1.4 ui-monospace, monospace; }
+    th { overflow-wrap: anywhere; }
+    tbody + tbody tr:first-child { border-top: 3px solid #9dbbb5; }
+    tbody tr { border-top: 1px solid var(--line); cursor: pointer; }
+    tbody th { padding: 0; font-weight: 500; }
+    .result { display: block; width: 100%; padding: .55rem clamp(.35rem, 2vw, .9rem); border: 0; background: transparent; color: inherit; font: inherit; text-align: right; cursor: pointer; }
+    tbody tr:hover { box-shadow: inset 0 0 0 2px var(--teal); }
+    tbody .in-frame { background: var(--frame); }
+    tbody .current { background: var(--teal); color: white; }
+    .legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: .8rem 0 1rem; color: var(--muted); font-size: .85rem; }
+    .legend span { display: inline-flex; align-items: center; gap: .4rem; }
+    .swatch { width: .85rem; height: .85rem; border: 1px solid var(--line); border-radius: 50%; background: var(--frame); }
+    .swatch.outside { background: white; }
+    .swatch.current { background: var(--teal); border-color: var(--teal); }
+    .calculation { border-top: 1px solid var(--line); padding: 1rem 0; text-align: center; }
+    .endpoints { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+    .endpoints > div { background: #f5f8f7; border-radius: .5rem; padding: .6rem .25rem; }
+    .endpoints strong { display: block; color: var(--teal); font-size: 1.5rem; }
+    .marker { display: inline-block; border: 1px solid currentColor; border-radius: .25rem; padding: 0 .3em; font-size: .75rem; }
+    .marker[hidden] { display: none; }
+    #current-detail { margin-bottom: 0; color: var(--muted); font-size: .9rem; }
+    .sql { margin-top: 1.4rem; }
+    pre { overflow-x: auto; padding: 1rem; border: 1px solid var(--line); border-radius: .5rem; background: white; }
+    pre code { font-size: .85rem; }
+    .controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .6rem; align-items: center; }
+    .controls button { min-height: 2.5rem; padding: .35rem .7rem; border: 1px solid var(--line); border-radius: .4rem; background: #f5f8f7; color: inherit; font: inherit; cursor: pointer; }
+    .controls button:not(:disabled):hover { background: var(--frame); }
+    .controls button:disabled { opacity: .48; cursor: default; }
+    input { width: 100%; margin: 0; accent-color: var(--teal); }
+    :focus-visible { outline: 2px solid #19756c; outline-offset: 2px; }
+    .result:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+    .frame-note { margin: 1rem 0 0; font-size: .9rem; color: var(--muted); }
+    .frame-note code { overflow-wrap: anywhere; }
+    @media (max-width: 430px) {
+      main { padding-inline: .5rem; }
+      .demo { padding-inline: .55rem; }
+      thead { font-size: .72rem; }
+      th, td, .result { padding-inline: .15rem; }
+      .marker { padding-inline: .1em; }
+    }
+  </style>
 </head>
 <body>
-<main>
-<header>
-<p class="eyebrow">Advanced SQL workshop</p>
-<h1>First &amp; Last Course Taken Per Student</h1>
-<p class="intro">Select a course enrollment to see the first and last courses in that student’s window frame. The window orders each student’s courses by academic year, then by enrollment ID. Within the same year, the lowest enrollment ID comes first.</p>
-<p class="note">Illustrative data for this workshop.</p>
-</header>
-<div class="flow">
-<section class="card" aria-label="Interactive controls">
-<div class="controls"><label for="step">Selected course enrollment</label><output id="position" for="step" aria-live="off"></output>
-<input id="step" type="range" min="0" max="6" value="0" step="1" aria-describedby="hint"></div>
-<p class="note" id="hint">Drag the slider or use the arrow keys to step through the example.</p>
-<fieldset><legend>Compare window frames</legend>
-<label class="choice"><input type="radio" name="frame" id="full" checked> Full partition (query below)</label>
-<label class="choice"><input type="radio" name="frame"> Default ordered frame (comparison)</label></fieldset>
-<p class="status" id="status" role="status"></p>
-<noscript><p>Enable JavaScript to use the interactive example.</p></noscript>
-</section>
-<section class="card"><h2>Student course history</h2><div class="scroll" id="rows" tabindex="0" role="region" aria-label="Student course history"></div><p class="note">The query uses the full partition, so every row for a student returns the same first and last courses. The comparison shows what happens if you omit the explicit <code>ROWS</code> clause. With a unique enrollment ID in the window order, the default frame ends at the current row, so <code>LAST_VALUE</code> returns the current course.</p></section>
-<section class="card"><h2>SQL query</h2><p class="note">The demo displays rows by student, academic year, and enrollment ID. Enrollment ID is shown for teaching purposes. The window’s <code>ORDER BY</code> controls the calculation, and the query would need an outer <code>ORDER BY</code> to guarantee display order.</p><pre tabindex="0" aria-label="SQL query"><code>SELECT e.student_id,
-       e.academic_year,
-       c.name AS course_name,
-       FIRST_VALUE(c.name) OVER w AS first_course,
-       LAST_VALUE(c.name) OVER w AS last_course
-FROM enrollments e
-JOIN courses c ON e.course_id = c.id
+  <main>
+    <header>
+      <h1>Retrieving the First and Last Values</h1>
+      <p>Explore how <code>FIRST_VALUE()</code> and <code>LAST_VALUE()</code> read the endpoints of a fixed window frame in the <code>student_results</code> view.</p>
+    </header>
+
+    <section class="demo" aria-labelledby="student">
+      <div class="demo-heading">
+        <h2 id="student">Active partition · Student 101</h2>
+        <span class="row-count" id="row-count">Row 4 of 12</span>
+      </div>
+      <div class="table-wrap">
+        <table aria-label="Results and window frame endpoints by student">
+          <thead>
+            <tr>
+              <th scope="col">student_id</th>
+              <th scope="col">result_id</th>
+              <th scope="col">academic_year</th>
+              <th scope="col">grade</th>
+              <th scope="col">first_grade</th>
+              <th scope="col">last_grade</th>
+              <th scope="col">Frame endpoint</th>
+            </tr>
+          </thead>
+          <tbody aria-label="Partition for student 101">
+            <tr class="in-frame">
+              <td>101</td>
+              <th scope="row"><button class="result" type="button" aria-label="Select result 201 for student 101">201</button></th>
+              <td>2024</td><td>6</td><td>6</td><td>8</td><td><span class="marker">First</span></td>
+            </tr>
+            <tr class="in-frame">
+              <td>101</td>
+              <th scope="row"><button class="result" type="button" aria-label="Select result 202 for student 101">202</button></th>
+              <td>2024</td><td>8</td><td>6</td><td>8</td><td></td>
+            </tr>
+            <tr class="in-frame">
+              <td>101</td>
+              <th scope="row"><button class="result" type="button" aria-label="Select result 203 for student 101">203</button></th>
+              <td>2025</td><td>7</td><td>6</td><td>8</td><td></td>
+            </tr>
+            <tr class="in-frame current">
+              <td>101</td>
+              <th scope="row"><button class="result" type="button" aria-label="Select result 204 for student 101" aria-current="true">204</button></th>
+              <td>2025</td><td>9</td><td>6</td><td>8</td><td></td>
+            </tr>
+            <tr class="in-frame">
+              <td>101</td>
+              <th scope="row"><button class="result" type="button" aria-label="Select result 205 for student 101">205</button></th>
+              <td>2026</td><td>5</td><td>6</td><td>8</td><td></td>
+            </tr>
+            <tr class="in-frame">
+              <td>101</td>
+              <th scope="row"><button class="result" type="button" aria-label="Select result 206 for student 101">206</button></th>
+              <td>2026</td><td>8</td><td>6</td><td>8</td><td><span class="marker">Last</span></td>
+            </tr>
+          </tbody>
+          <tbody aria-label="Partition for student 102">
+            <tr>
+              <td>102</td>
+              <th scope="row"><button class="result" type="button" aria-label="Select result 207 for student 102">207</button></th>
+              <td>2024</td><td>9</td><td>9</td><td>9</td><td><span class="marker" hidden>First</span></td>
+            </tr>
+            <tr>
+              <td>102</td>
+              <th scope="row"><button class="result" type="button" aria-label="Select result 208 for student 102">208</button></th>
+              <td>2024</td><td>5</td><td>9</td><td>9</td><td></td>
+            </tr>
+            <tr>
+              <td>102</td>
+              <th scope="row"><button class="result" type="button" aria-label="Select result 209 for student 102">209</button></th>
+              <td>2025</td><td>8</td><td>9</td><td>9</td><td></td>
+            </tr>
+            <tr>
+              <td>102</td>
+              <th scope="row"><button class="result" type="button" aria-label="Select result 210 for student 102">210</button></th>
+              <td>2025</td><td>6</td><td>9</td><td>9</td><td></td>
+            </tr>
+            <tr>
+              <td>102</td>
+              <th scope="row"><button class="result" type="button" aria-label="Select result 211 for student 102">211</button></th>
+              <td>2026</td><td>7</td><td>9</td><td>9</td><td></td>
+            </tr>
+            <tr>
+              <td>102</td>
+              <th scope="row"><button class="result" type="button" aria-label="Select result 212 for student 102">212</button></th>
+              <td>2026</td><td>9</td><td>9</td><td>9</td><td><span class="marker" hidden>Last</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="legend">
+        <span><i class="swatch current" aria-hidden="true"></i>Current row</span>
+        <span><i class="swatch" aria-hidden="true"></i>Other rows in the window frame</span>
+        <span><i class="swatch outside" aria-hidden="true"></i>Other partition</span>
+        <span><b class="marker" aria-hidden="true">First</b><b class="marker" aria-hidden="true">Last</b>Frame endpoints</span>
+      </div>
+
+      <div class="calculation">
+        <div class="endpoints">
+          <div><code>FIRST_VALUE(grade)</code><strong id="first-grade">6</strong><small id="first-result">Result 201</small></div>
+          <div><code>LAST_VALUE(grade)</code><strong id="last-grade">8</strong><small id="last-result">Result 206</small></div>
+        </div>
+        <p id="current-detail" role="status">Row 4 of 12 · Result 204 · Grade 9</p>
+      </div>
+      <div class="controls">
+        <button id="previous" type="button">Previous</button>
+        <input id="slider" type="range" min="1" max="12" step="1" value="4" aria-label="Current row" aria-valuetext="Row 4 of 12">
+        <button id="next" type="button">Next</button>
+      </div>
+      <p class="frame-note">Select a row or use the controls. The frame includes all six rows of the selected student. Select result 207 to switch to student 102 and see that student’s endpoint grades.</p>
+    </section>
+
+    <section class="sql" aria-labelledby="sql-heading">
+      <h2 id="sql-heading">SQL query</h2>
+      <pre><code>SELECT student_id,
+       academic_year,
+       course_name,
+       grade,
+       FIRST_VALUE(grade) OVER w AS first_grade,
+       LAST_VALUE(grade) OVER w AS last_grade
+FROM student_results
 WINDOW w AS (
-    PARTITION BY e.student_id
-    ORDER BY e.academic_year ASC, e.id ASC
+    PARTITION BY student_id
+    ORDER BY academic_year, result_id
     ROWS BETWEEN UNBOUNDED PRECEDING
              AND UNBOUNDED FOLLOWING
-);</code></pre></section>
-</div>
-</main>
-<script>
+)
+ORDER BY student_id, academic_year, result_id;</code></pre>
+      <p><code>WINDOW w AS (...)</code> defines a named window. Both functions use <code>OVER w</code> to share its partition, ordering, and frame. <code>PARTITION BY student_id</code> groups each student’s results, and <code>result_id</code> breaks ties within an academic year.</p>
+      <p><code>FIRST_VALUE(grade)</code> and <code>LAST_VALUE(grade)</code> return the grades at the edges of the frame. A narrower frame can have different endpoints from its partition.</p>
+      <p><code>UNBOUNDED PRECEDING</code> starts the frame at the first row of the partition, and <code>UNBOUNDED FOLLOWING</code> ends it at the last. These bounds keep the frame fixed as the current row moves.</p>
+    </section>
+  </main>
 
-const rows = [
-  ['S01', 12, 2024, 'Relational Databases'],
-  ['S01', 11, 2024, 'Introduction to Programming'],
-  ['S01', 16, 2025, 'Machine Learning'],
-  ['S02', 13, 2024, 'Relational Databases'],
-  ['S02', 15, 2025, 'Data Modeling'],
-  ['S02', 17, 2025, 'Big Data Analytics'],
-  ['S03', 14, 2025, 'Artificial Intelligence']
-].sort((a, b) => a[0].localeCompare(b[0]) || a[2] - b[2] || a[1] - b[1]);
-function frameFor(index, full) {
-  return rows.filter((row, i) => row[0] === rows[index][0] && (full || i <= index));
-}
-function render(index) {
-  const full = document.querySelector('#full').checked;
-  const [student, enrollment, year] = rows[index];
-  const frame = frameFor(index, full);
-  const first = frame[0][3];
-  const last = frame[frame.length - 1][3];
-  slider.setAttribute('aria-valuetext', 'Student ' + student + ', academic year ' + year + ', enrollment ' + enrollment);
-  status.textContent = student + ' · Academic year ' + year + ' · Enrollment ' + enrollment + ' · ' + (full ? 'Full frame' : 'Default frame') +
-    ' · FIRST_VALUE = ' + first + ' · LAST_VALUE = ' + last + '.';
-  table('rows', 'Blue rows share the selected frame. Turquoise marks the current row.',
-    ['Student ID', 'Enrollment ID', 'Academic year', 'Course name', 'First course', 'Last course', 'Selected frame'],
-    rows.map((row, i) => {
-      const ownFrame = frameFor(i, full);
-      const inFrame = frame.includes(row);
-      return {cells: [...row, ownFrame[0][3], ownFrame[ownFrame.length - 1][3],
-        i === index ? 'Current row' : inFrame ? 'In frame' : '—'],
-        style: i === index ? 'current' : inFrame ? 'in-frame' : ''};
-    }));
-}
+  <script>
+    const rows = Array.from(document.querySelectorAll('tbody tr'));
+    const student = document.getElementById('student');
+    const firstGrade = document.getElementById('first-grade');
+    const lastGrade = document.getElementById('last-grade');
+    const firstResult = document.getElementById('first-result');
+    const lastResult = document.getElementById('last-result');
+    const previous = document.getElementById('previous');
+    const next = document.getElementById('next');
+    const slider = document.getElementById('slider');
+    const rowCount = document.getElementById('row-count');
+    const currentDetail = document.getElementById('current-detail');
+    let currentIndex = slider.valueAsNumber - 1;
 
+    function selectRow(index) {
+      currentIndex = index;
+      const currentRow = rows[index];
+      const partition = currentRow.parentElement;
+      const first = partition.rows[0];
+      const last = partition.rows[partition.rows.length - 1];
+      rows.forEach((row, position) => {
+        const isCurrent = position === index;
+        row.classList.toggle('current', isCurrent);
+        row.classList.toggle('in-frame', row.parentElement === partition);
+        const marker = row.cells[6].firstElementChild;
+        if (marker) marker.hidden = row.parentElement !== partition;
+        const button = row.querySelector('button');
+        if (isCurrent) {
+          button.setAttribute('aria-current', 'true');
+        } else {
+          button.removeAttribute('aria-current');
+        }
+      });
 
-const slider = document.querySelector('#step');
-const position = document.querySelector('#position');
-const status = document.querySelector('#status');
-const table = (id, caption, columns, rows) => {
-  const target = document.getElementById(id);
-  target.innerHTML = '<table><caption>' + caption + '</caption><thead><tr>' +
-    columns.map(column => '<th scope="col">' + column + '</th>').join('') +
-    '</tr></thead><tbody>' + rows.map(({cells, style = ''}) =>
-      '<tr class="' + style + '">' + cells.map(cell => '<td>' + cell + '</td>').join('') + '</tr>'
-    ).join('') + '</tbody></table>';
-};
-const show = () => {
-  const index = Number(slider.value);
-  position.textContent = (index + 1) + ' / ' + (Number(slider.max) + 1);
-  render(index);
-};
-slider.addEventListener('input', show);
-document.querySelectorAll('input[type=radio]').forEach(input => input.addEventListener('change', show));
-show();
+      const positionLabel = 'Row ' + (index + 1) + ' of ' + rows.length;
+      const result = rows[index].querySelector('button').textContent;
+      const grade = rows[index].cells[3].textContent;
+      student.textContent = 'Active partition · Student ' + currentRow.cells[0].textContent;
+      firstGrade.textContent = first.cells[3].textContent;
+      lastGrade.textContent = last.cells[3].textContent;
+      firstResult.textContent = 'Result ' + first.cells[1].textContent.trim();
+      lastResult.textContent = 'Result ' + last.cells[1].textContent.trim();
+      rowCount.textContent = positionLabel;
+      currentDetail.textContent = positionLabel + ' · Result ' + result + ' · Grade ' + grade;
+      slider.value = index + 1;
+      slider.setAttribute('aria-valuetext', positionLabel);
+      previous.disabled = index === 0;
+      next.disabled = index === rows.length - 1;
+    }
 
-</script>
+    rows.forEach((row, index) => {
+      row.addEventListener('click', () => selectRow(index));
+    });
+    previous.addEventListener('click', () => selectRow(currentIndex - 1));
+    next.addEventListener('click', () => selectRow(currentIndex + 1));
+    slider.addEventListener('input', () => selectRow(slider.valueAsNumber - 1));
+    selectRow(currentIndex);
+  </script>
 </body>
 </html>
