@@ -1,33 +1,89 @@
 # Transactions
 
-Transactions in SQL are crucial for ensuring the integrity and consistency of a database, especially in scenarios where multiple related changes need to be executed together. A transaction is a sequence of operations performed as a single logical unit of work, which follows the ACID properties:
+A transaction is a **logical unit of work** that consists of one or more database operations. Although a transaction may involve multiple individual SQL statements, these statements collectively represent a single meaningful operation from a business or application perspective.
 
-1. **Atomicity** - Ensures that all operations in a transaction are completed; otherwise, none of them are applied.
-2. **Consistency** - Guarantees that the database remains in a valid state before and after the transaction.
-3. **Isolation** - Ensures transactions execute independently without interfering with each other.
-4. **Durability** - Persists the effects of a successful transaction permanently.
+## A transaction as a logical unit of work
+For example, transferring money from one bank account to another involves two database operations:
+
+- Deducting money from the source account.
+- Adding money to the destination account.
+
+These operations are logically related and should therefore be treated as a single unit of work. Either both operations succeed, or neither operation takes effect.  An important business rule in this example is that transferring money between accounts must not change the total amount of money held in these accounts.
+
+<p>
+<img src="data/img/successful_transaction_flow_diagram.png"
+     alt="Succesfull Transaction Flow"
+     width="600"><br/>
+</p>
+
+## Handling failures and maintaining consistency
+In the example above, both UPDATE statements are executed successfully and the transaction is committed. The money is transferred from the source account to the destination account, while the total balance remains unchanged.
+
+However, what happens if the first UPDATE statement succeeds, but the second UPDATE statement fails?
+
+The following illustration compares the outcome of executing the two statements as separate transactions and with executing them as a single transaction.
+
+<p>
+<img src="data/img/database_transactions_consistency_explained.png"
+     alt="One UPDATE fails, all the result of the commands in the transaction are undone."
+     width="600"><br/>
+</p>
+
+When the UPDATE statements are executed as separate transactions, the first change is already committed when the second statement fails. As a result, the database is left in an inconsistent state from a business perspective.
+
+By grouping both statements into a single transaction, the database management system can ensure that either both changes are committed or neither change takes effect.
+
+**A successful SQL statement does not necessarily mean a successful business operation.**
+
+## Concurrent transactions
+So far, we have considered a single transaction. However, in a real-world database, multiple users and applications may execute transactions concurrently.
+
+<p>
+<img src="data/img/concurrent_transactions_and_account_balances.png"
+     alt="One UPDATE fails, all the result of the commands in the transaction are undone."
+     width="600"><br/>
+</p>
+
+Each transaction represents an independent logical unit of work. Even when transactions access or modify the same data, the database management system must manage their interaction to prevent unwanted interference.
+
+## ACID properties
+To ensure reliable transaction processing, database management systems provide transactional guarantees described by the **ACID properties**:
+
+- **Atomicity**: A transaction is treated as an indivisible unit of work. Either all its operations take effect, or none of them do.
+- **Consistency**: A successful transaction moves the database from one valid state to another, respecting its integrity constraints.
+- **Isolation**: Concurrent transactions are isolated from each other to prevent unwanted interference.
+- **Durability**: Once a transaction has been successfully committed, its changes survive subsequent system failures.
 
 &nbsp;
 
+### Autocommit mode is the default
+By default, PostgreSQL operates in autocommit mode. This means that each individual SQL statement is executed as a separate transaction and is automatically committed upon successful completion.
+
+Transaction control commands allow you to explicitly define transaction boundaries, grouping multiple SQL statements into a single logical unit of work.
+
 ## Transaction control
 
-Following are the few commands that control transactions:
+SQL provides commands to explicitly define the boundaries of a transaction:
 
-- **BEGIN TRANSACTION** - will start a transaction *(SQL native equivalent = `START TRANSACTION`)*
-- **COMMIT** − To save the changes, alternatively you can use **END TRANSACTION** command.
-- **ROLLBACK** − To rollback the changes
+- **BEGIN TRANSACTION** - Marks the beginning of a transaction. *The SQL standard equivalent is `START TRANSACTION`*
+- **COMMIT** − Successfully completes a transaction and makes its changes permanent.
+- **ROLLBACK** − Aborts a transaction and discards its uncommitted changes.
 
-> *Transactional control commands are only used with the commands `INSERT`, `UPDATE` and `DELETE`*. 
-> *They cannot be used while creating tables or dropping them because these operations are automatically committed in the database.*
+The operations performed between the beginning and the end of a transaction form a single logical unit of work.
+
+> Note: In PostgreSQL, transactions are not limited to DML statements (INSERT, UPDATE, DELETE). They can also include SELECT statements and most DDL statements, such as CREATE TABLE, ALTER TABLE and DROP TABLE.
+
+
 
 &nbsp;
 
 #### `BEGIN TRANSACTION` command
 
 Transactions can be started using the `BEGIN TRANSACTION` or shorthand `BEGIN` command. 
-*(SQL native equivalent is `START TRANSACTION` or `START`), examples are all in PostgreSQL syntax*.
-A transaction usually persists until the next `COMMIT` or `ROLLBACK` command is encountered. 
-Transactions will also `ROLLBACK` if the database is closed in between or if an error occurs before the transaction is finished.
+*(SQL native equivalent is `START TRANSACTION`), examples are all in PostgreSQL syntax*.
+
+If an SQL statement fails within a transaction, PostgreSQL marks the transaction as aborted. A `ROLLBACK` is required to discard the changes and end the transaction.
+If the database connection is closed before the transaction is committed, its uncommitted changes are automatically rolled back.
 
 **Syntax**
 
@@ -43,8 +99,7 @@ BEGIN TRANSACTION;
 
 #### `COMMIT` command
 
-The `COMMIT` command is the transactional command used to save changes invoked by a transaction to the database.
-It will save all transactions tot the database since the last `COMMIT` or `ROLLBACK` command.
+The `COMMIT` command successfully completes the current transaction and makes all changes performed within that transaction permanent.
 
 **Syntax**
 
@@ -60,8 +115,7 @@ END TRANSACTION;
 
 #### `ROLLBACK` command
 
-The `ROLLBACK` command is the transactional command used to undo the transactions that have not already been saved to the database.
-It can only be used to undo transactions since the last `COMMIT` or `ROLLBACK` command.
+The `ROLLBACK` command aborts the current transaction and discards all uncommitted changes performed within that transaction.
 
 **Syntax**
 
@@ -73,60 +127,31 @@ ROLLBACK;
 
 ### Examples
 
-#### Enrolling a Student in a Course
+#### Changing a course enrollment
 
-When enrolling a student in a course, you might need to insert data into the enrollments table and potentially update other related records.
-
-````sql
-BEGIN TRANSACTION;
-
-INSERT INTO enrollments (student_id, course_id, academic_year)
-VALUES (1, 3, 2025);
-
--- Ensure course is active before enrolling students
-IF EXISTS (SELECT * FROM courses WHERE id = 3 AND active = FALSE) THEN
-    ROLLBACK;
-    PRINT 'Transaction rolled back: Course is not active.';
-ELSE
-    COMMIT;
-    PRINT 'Transaction committed: Enrollment successful.';
-END IF;
-````
-
-*Transactions prevent errors like enrolling students in inactive courses.*
-
-&nbsp;
-
-
-#### Transaction with multiple operations
+When a student switches from one course to another, two database operations are required: removing the existing enrollment and creating a new enrollment for the destination course.
+These operations represent a single logical unit of work and should therefore be executed within the same transaction. If creating the new enrollment fails, the original enrollment must be preserved.
 
 ````sql
-BEGIN TRANSACTION;
+BEGIN;
 
--- Bulk enrollment of students into a course
-INSERT INTO enrollments (student_id, course_id, academic_year)
-SELECT id, 3, 2025 FROM students WHERE city = 'Rotterdam';
+DELETE FROM enrollments
+WHERE student_id = 123
+  AND course_id = 10
+  AND academic_year = 2026;
 
--- Activate course before enrolling
-UPDATE courses SET active = TRUE WHERE id = 3;
+INSERT INTO enrollments
+    (student_id, course_id, academic_year)
+VALUES (123, 20, 2026);
 
--- Check for errors before committing
-IF NOT EXISTS (SELECT * FROM courses WHERE id = 3 AND active = TRUE) THEN
-    ROLLBACK;
-    PRINT 'Transaction failed: Course activation error.';
-ELSE
-    COMMIT;
-    PRINT 'Transaction successful: Students enrolled.';
-END IF;
+COMMIT;
 ````
-
-*Transactions help maintain database integrity.*
 
 &nbsp;
 
 #### Transaction with savepoint
 
-Savepoints allow partial rollbacks witihin a transaction
+Savepoints allow partial rollbacks within a transaction. A savepoint marks a position within a transaction to which you can roll back without discarding the changes made before that savepoint.
 
 ````sql
 BEGIN TRANSACTION;
@@ -147,8 +172,37 @@ ROLLBACK TO enrollment_saved;
 COMMIT;
 ````
 
-> [!WARNING]
-> Rolling back to a savepoint **does not** end the transaction; you can continue executing further commands after a rollback.
+In a real-world application, rolling back to a savepoint is typically controlled by application logic.
+
+In the following Python example, a student is enrolled in a mandatory course and an optional course. If the optional enrollment fails, the application rolls back to the savepoint, preserving the mandatory enrollment. If both operations succeed, both enrollments are committed.
+
+```python
+import psycopg
+
+conn = psycopg.connect(dbname="university", user="postgres", password="password", host="localhost", autocommit=True)
+cursor = conn.cursor()
+cursor.execute("BEGIN TRANSACTION")
+
+# Enroll student in the mandatory course
+cursor.execute("""INSERT INTO enrollments (student_id, course_id, academic_year) 
+                  VALUES (%s, %s, %s)""", (1, 3, 2025))
+
+cursor.execute("SAVEPOINT first_enrollment")
+
+try:
+    # Enroll student in the optional course
+    cursor.execute("""INSERT INTO enrollments (student_id, course_id, academic_year)
+                      VALUES (%s, %s, %s)""", (1, 4, 2025))
+except psycopg.errors.ForeignKeyViolation:
+    # The optional course does not exist
+    cursor.execute("ROLLBACK TO SAVEPOINT first_enrollment")
+    print("Optional enrollment cancelled.")
+
+cursor.execute("COMMIT")
+
+cursor.close()
+conn.close()
+```
 
 &nbsp;
 
@@ -239,9 +293,6 @@ sequenceDiagram
 
 SQL provides isolation levels to handle concurrent transactions safely. Each isolation level determines which read anomalies are allowed:
 
-
-
-
 |Isolation Level|Dirty Read|Non-repeatable Read|Phantom Read|
 |---------------|----------|-------------------|------------|
 |Read Uncommitted|Allowed|Allowed|Allowed|
@@ -259,8 +310,8 @@ SQL provides isolation levels to handle concurrent transactions safely. Each iso
 You can set the isolation level like this:
 
 ````sql
+BEGIN TRANSACTION;
 SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
-START TRANSACTION;
 ````
 
 **Why not always use SERIALIZABLE?**
