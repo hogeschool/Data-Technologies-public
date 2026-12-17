@@ -13,7 +13,7 @@ These operations are logically related and should therefore be treated as a sing
 <p>
 <img src="data/img/successful_transaction_flow_diagram.png"
      alt="Succesfull Transaction Flow"
-     width="750"><br/>
+     width="850"><br/>
 </p>
 
 ## Handling failures and maintaining consistency
@@ -26,7 +26,7 @@ The following illustration compares the outcome of executing the two statements 
 <p>
 <img src="data/img/database_transactions_consistency_explained.png"
      alt="One UPDATE fails, all the result of the commands in the transaction are undone."
-     width="750"><br/>
+     width="850"><br/>
 </p>
 
 When the UPDATE statements are executed as separate transactions, the first change is already committed when the second statement fails. As a result, the database is left in an inconsistent state from a business perspective.
@@ -41,7 +41,7 @@ So far, we have considered a single transaction. However, in a real-world databa
 <p>
 <img src="data/img/concurrent_transactions_and_account_balances.png"
      alt="One UPDATE fails, all the result of the commands in the transaction are undone."
-     width="750"><br/>
+     width="850"><br/>
 </p>
 
 Each transaction represents an independent logical unit of work. Even when transactions access or modify the same data, the database management system must manage their interaction to prevent unwanted interference.
